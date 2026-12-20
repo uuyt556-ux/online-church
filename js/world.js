@@ -1,5 +1,5 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.0 — 3D 월드
+   모두의메타교회 (Everyone’s Meta Church) v1.0.1 — 3D 월드
    대성전급 교회(첨탑 약 65m · 본당 38m×74m · 천장 31m)와 정원,
    중앙 십자가 성소(백대리석 단상 · 금빛 십자가 · 빛기둥 · 후광 ·
    스테인드글라스 · 파이프 오르간 · 샹들리에 · 성가대 · 그랜드피아노)
@@ -411,6 +411,75 @@ function makeTextures() {
     g.lineWidth = R * 0.02; g.strokeStyle = '#e0b84f'; g.beginPath(); g.arc(cx, cy, R - R * 0.07, 0, Math.PI * 2); g.stroke();
   });
 
+  /* 본당 입구 뒷벽 대형 장미창 (로즈 윈도우) — 12꽃잎 고딕 스테인드글라스 (v1.0.1) */
+  T.roseNave = canvasTex(1024, 1024, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, R = w * 0.5 - 6;
+    const rnd = mulberry(3141);
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+    /* 바탕: 중심 황금빛 → 자보 보라 → 코발트 블루 */
+    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+    bg.addColorStop(0, '#fff3c4'); bg.addColorStop(0.22, '#fbbf24'); bg.addColorStop(0.46, '#7c3aed'); bg.addColorStop(0.74, '#2563eb'); bg.addColorStop(1, '#1e3a8a');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    const jewel = ['#ef4444', '#f97316', '#fbbf24', '#fde28a', '#34d399', '#2dd4bf', '#38bdf8', '#6366f1', '#a855f7', '#ec4899', '#fb7185', '#f8fafc'];
+    const pick = () => jewel[Math.floor(rnd() * jewel.length)];
+    /* 12꽃잎 — 중간 고리 (r 0.30R ~ 0.72R) */
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.save(); g.translate(cx, cy); g.rotate(a);
+      g.beginPath();
+      g.moveTo(R * 0.30, 0);
+      g.quadraticCurveTo(R * 0.52, -R * 0.2, R * 0.72, -R * 0.09);
+      g.quadraticCurveTo(R * 0.8, 0, R * 0.72, R * 0.09);
+      g.quadraticCurveTo(R * 0.52, R * 0.2, R * 0.30, 0);
+      g.closePath();
+      const pg = g.createLinearGradient(R * 0.3, 0, R * 0.78, 0);
+      pg.addColorStop(0, pick()); pg.addColorStop(0.55, pick()); pg.addColorStop(1, pick());
+      g.fillStyle = pg; g.fill();
+      g.lineWidth = 9; g.strokeStyle = 'rgba(22,16,12,0.88)'; g.stroke();
+      /* 꽃잎 안쪽 작은 다이아몬드 */
+      g.beginPath(); g.moveTo(R * 0.40, 0); g.lineTo(R * 0.54, -R * 0.062); g.lineTo(R * 0.66, 0); g.lineTo(R * 0.54, R * 0.062); g.closePath();
+      g.fillStyle = pick(); g.globalAlpha = 0.9; g.fill(); g.stroke(); g.globalAlpha = 1;
+      g.restore();
+    }
+    /* 바깥 고리 — 24개 둥근 메달리온 */
+    for (let i = 0; i < 24; i++) {
+      const a = ((i + 0.5) / 24) * Math.PI * 2;
+      const rr = R * 0.855;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      g.beginPath(); g.arc(x, y, R * 0.085, 0, Math.PI * 2);
+      g.fillStyle = pick(); g.fill();
+      g.lineWidth = 7; g.strokeStyle = 'rgba(22,16,12,0.88)'; g.stroke();
+      g.beginPath(); g.arc(x, y, R * 0.04, 0, Math.PI * 2); g.fillStyle = 'rgba(255,248,220,0.85)'; g.fill();
+    }
+    /* 고리 테두리 (트레이서리) */
+    g.strokeStyle = 'rgba(22,16,12,0.9)'; g.lineWidth = 14;
+    for (const rr of [0.30, 0.745, 0.955]) { g.beginPath(); g.arc(cx, cy, R * rr, 0, Math.PI * 2); g.stroke(); }
+    /* 12 방사형 창살 */
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 0.10, cy + Math.sin(a) * R * 0.10); g.lineTo(cx + Math.cos(a) * R * 0.955, cy + Math.sin(a) * R * 0.955);
+      g.lineWidth = 12; g.strokeStyle = 'rgba(22,16,12,0.9)'; g.stroke();
+    }
+    /* 중심 태양 광선 + 금빛 십자가 */
+    g.save(); g.translate(cx, cy);
+    for (let i = 0; i < 16; i++) {
+      g.rotate(Math.PI / 8);
+      g.fillStyle = 'rgba(255,246,200,0.55)';
+      g.beginPath(); g.moveTo(R * 0.10, -R * 0.028); g.lineTo(R * 0.29, 0); g.lineTo(R * 0.10, R * 0.028); g.closePath(); g.fill();
+    }
+    g.restore();
+    g.beginPath(); g.arc(cx, cy, R * 0.105, 0, Math.PI * 2); g.fillStyle = '#fff7d6'; g.shadowColor = '#ffe9a6'; g.shadowBlur = 46; g.fill(); g.shadowBlur = 0;
+    g.lineWidth = 10; g.strokeStyle = '#1a120e'; g.stroke();
+    g.fillStyle = '#b45309';
+    g.fillRect(cx - R * 0.018, cy - R * 0.08, R * 0.036, R * 0.16);
+    g.fillRect(cx - R * 0.058, cy - R * 0.036, R * 0.116, R * 0.036);
+    g.restore();
+    /* 바깥 테두리 */
+    g.lineWidth = R * 0.07; g.strokeStyle = '#2a1d15'; g.beginPath(); g.arc(cx, cy, R - R * 0.02, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = R * 0.016; g.strokeStyle = '#e6bd5a'; g.beginPath(); g.arc(cx, cy, R - R * 0.058, 0, Math.PI * 2); g.stroke();
+  });
+
   /* 벽면 성화·말씀 액자 */
   function frameTexture(kind, title, body, seed) {
     return canvasTex(512, 320, (g, w, h) => {
@@ -533,6 +602,32 @@ function makeTextures() {
   });
   T.signSteps = signTex([{ t: '예배 안내 →', size: 46 }, { t: '예배당 입구 · 포토 스팟', size: 24, weight: 600 }], { w: 520, h: 170, bg: '#20452f' });
 
+  /* 정문 현판 — 아치 위쪽 전용 (금빛 이중 테두리 · 큰 한글 제목) (v1.0.1) */
+  T.signPlaque = canvasTex(1024, 228, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#3a2616'); bg.addColorStop(0.5, '#2a1a10'); bg.addColorStop(1, '#3a2616');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    /* 금빛 이중 테두리 */
+    g.strokeStyle = '#e8c169'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+    g.strokeStyle = 'rgba(255,236,170,0.55)'; g.lineWidth = 3; g.strokeRect(22, 22, w - 44, h - 44);
+    for (const [x, y] of [[36, 36], [w - 36, 36], [36, h - 36], [w - 36, h - 36]]) {
+      g.fillStyle = '#e8c169'; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill();
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    /* 본문 — 은은한 발광 */
+    g.shadowColor = 'rgba(255,220,130,0.85)'; g.shadowBlur = 18;
+    g.fillStyle = '#fff3cf'; g.font = '700 106px "Noto Serif KR", "Nanum Myeongjo", serif';
+    g.fillText('모두의메타교회', w / 2, 98);
+    g.shadowBlur = 8;
+    g.fillStyle = '#ffe9a6'; g.font = '600 40px "Noto Serif KR", sans-serif';
+    g.fillText('EVERYONE’S META CHURCH', w / 2, 184);
+    g.shadowBlur = 0;
+    /* 좌우 십자가 장식 */
+    for (const sx of [64, w - 64]) {
+      g.fillStyle = '#ffd66b'; g.fillRect(sx - 5, 74, 10, 70); g.fillRect(sx - 24, 96, 48, 10);
+    }
+  });
+
   T.envelope = canvasTex(256, 168, (g, w, h) => {
     g.fillStyle = '#fff8e8'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
@@ -566,6 +661,10 @@ export function buildWorld(scene) {
   const glassMats = [];
   const lampMats = [];
   const lampGlows = [];
+  const roseGlows = [];        /* v1.0.1 입구 뒷벽 로즈 윈도우 후광 (시간대별 색·밝기) */
+  const lampDrivenGlows = [];  /* v1.0.1 현판·벽부 촛대 후광 (밤에 더 밝게) */
+  const roseRayMats = [];      /* v1.0.1 로즈 윈도우 빛줄기 매터리얼 */
+  const wallFlames = [];       /* v1.0.1 벽부 촛대 불꽃 일렁임 */
   const bellRings = [];
   const colliders = { circles: [], rects: [] };
   const seatSpots = [];
@@ -1318,14 +1417,37 @@ export function buildWorld(scene) {
       if (sgn < 0) half.rotation.y = Math.PI;
       church.add(half);
     }
-    /* 문패 */
-    const plaque = mesh(new THREE.PlaneGeometry(6.0, 1.1), new THREE.MeshBasicMaterial({
-      map: canvasTex(768, 140, (c, w, h) => {
-        c.fillStyle = '#2e1f14'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c169'; c.lineWidth = 6; c.strokeRect(4, 4, w - 8, h - 8);
-        c.fillStyle = '#f8e7bb'; c.textAlign = 'center'; c.font = '700 54px "Noto Serif KR", serif'; c.fillText('모두의메타교회', w / 2, 62);
-        c.font = '600 28px sans-serif'; c.fillStyle = '#ffe9a6'; c.fillText('EVERYONE’S META CHURCH', w / 2, 106);
-      }), fog: true
-    }), 0, 10.2, TOWER.z1 + 0.06, { parent: church });
+    /* 문패 (v1.0.1) — 입구 아치 장식에 가리지 않도록 아치보다 바깥쪽(Z)으로 앞세워 재배치.
+       금빛 테두리 현판 + 은은한 발광 + 미니 스포트 조명으로 낮·노을·밤 모두 선명하게 보인다. */
+    const signY = 10.08;
+    const signZ = TOWER.z1;                 /* 1.5 — 종탑 앞면 벽면 (아치 튜브 앞면 1.87) */
+    Box(9.3, 1.9, 0.26, M.woodDark, 0, signY, signZ + 0.58, { parent: church, cast: true });
+    for (const s of [-1, 1]) {
+      /* 금빛 테두리 프레임 */
+      Box(0.18, 2.14, 0.36, M.gold, s * 4.73, signY, signZ + 0.62, { parent: church });
+      Box(9.64, 0.18, 0.36, M.gold, 0, signY + s * 1.01, signZ + 0.62, { parent: church });
+      /* 모서리 금구 */
+      mesh(new THREE.SphereGeometry(0.15, 10, 8), M.goldBright, s * 4.73, signY + 1.01, signZ + 0.78, { parent: church });
+      mesh(new THREE.SphereGeometry(0.15, 10, 8), M.goldBright, s * 4.73, signY - 1.01, signZ + 0.78, { parent: church });
+      /* 받침 꺾쇠 (벽면 → 현판) */
+      Box(0.18, 0.5, 0.62, M.gold, s * 3.7, signY - 1.2, signZ + 0.32, { parent: church });
+      /* 현판 위 미니 조명 2개 */
+      Box(0.13, 0.13, 0.46, M.gold, s * 2.9, signY + 1.27, signZ + 0.68, { parent: church });
+      const head = Cyl(0.14, 0.065, 0.3, 10, M.brass, s * 2.9, signY + 1.18, signZ + 0.92, { parent: church });
+      head.rotation.x = 0.5;
+      const lg = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe0a0 }));
+      lg.scale.set(1.5, 1.5, 1); lg.position.set(s * 2.9, signY + 1.05, signZ + 1.04); church.add(lg);
+      lampDrivenGlows.push({ mat: lg.material, base: 0.55, minK: 0.4, lampK: 1.0 });
+    }
+    /* 현판 글씨 — MeshBasic(무광 발광)으로 어떤 시간대에도 또렷하게 */
+    mesh(new THREE.PlaneGeometry(8.9, 1.86), new THREE.MeshBasicMaterial({ map: T.signPlaque, fog: true, toneMapped: false }), 0, signY, signZ + 0.72, { parent: church });
+    /* 꼭대기 십자가 장식 */
+    Box(0.14, 0.62, 0.14, M.gold, 0, signY + 1.44, signZ + 0.6, { parent: church });
+    Box(0.46, 0.14, 0.14, M.gold, 0, signY + 1.58, signZ + 0.6, { parent: church });
+    /* 현판 뒤 은은한 금빛 후광 (밤에 더 밝게) */
+    const sglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffd98a }));
+    sglow.scale.set(14, 4.2, 1); sglow.position.set(0, signY, signZ + 0.46); church.add(sglow);
+    lampDrivenGlows.push({ mat: sglow.material, base: 0.4, minK: 0.35, lampK: 1.25 });
 
     /* 종 (종루 안) */
     const bellG = new THREE.Group();
@@ -1476,7 +1598,20 @@ export function buildWorld(scene) {
   /* ── 성소 중앙: 금빛 대형 십자가 + 후광 + 빛기둥 + 제단 ── */
   const sanctuary = new THREE.Group();
   interior.add(sanctuary);
-  /* 대형 십자가 (뒷벽 중앙 y 5.5~18.5) */
+  /* v1.0.1 — 메인 십자가 누끼 텍스처 (비동기 로드, 앞면 패널에 적용) */
+  let crossFaceMat = null;
+  let crossFaceMesh = null;
+  let crossGoldMat = null;
+  const crossTex = new THREE.TextureLoader().load(new URL('../assets/cross-main.webp', import.meta.url).href, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    if (crossFaceMat) {
+      crossFaceMat.map = t; crossFaceMat.color.set(0xffffff); crossFaceMat.needsUpdate = true;
+      if (crossFaceMesh) crossFaceMesh.visible = true;
+    }
+  });
+  crossTex.colorSpace = THREE.SRGBColorSpace;
+  crossTex.anisotropy = 8;
+  /* 대형 십자가 (v1.0.1 — 고화질 누끼 십자가 텍스처 + 금빛 입체 두께 패널, 뒷벽 중앙) */
   {
     const g = new THREE.Group(); g.position.set(0, 0, -83.1); sanctuary.add(g);
     /* 성소 후벽 장식판 (짙은 로얄블루 + 금테 — 금빛 십자가와 후광이 빛나 보이도록) */
@@ -1492,22 +1627,42 @@ export function buildWorld(scene) {
       const a = i * 2.4, rr = 4.4 + (i % 4) * 0.5;
       mesh(new THREE.SphereGeometry(0.12, 6, 5), M.gold, Math.cos(a) * rr, 12.6 + Math.sin(a) * rr * 0.82, -0.16, { parent: g });
     }
-    Box(1.75, 13.4, 0.7, crossMat, 0, 12.0, 0, { parent: g, cast: true });
-    Box(8.6, 1.75, 0.7, crossMat, 0, 14.6, 0, { parent: g, cast: true });
-    /* 발광 코어 */
-    Box(0.72, 12.6, 0.2, crossCoreMat, 0, 12.0, 0.36, { parent: g });
-    Box(7.6, 0.72, 0.2, crossCoreMat, 0, 14.6, 0.36, { parent: g });
-    /* 십자가 테두리 장식 구슬 */
-    for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(0.32, 10, 8), M.gold, 0, 6.2 + i * 1.3, 0.42, { parent: g });
-    /* 금빛 후광 (뒤) */
+    /* 금빛 후광 (뒤) — 낮·노을·밤 밝기 연동 */
     const haloMat = new THREE.MeshBasicMaterial({ map: T.halo, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, color: 0xffe2a0 });
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), haloMat);
-    halo.position.set(0, 13.0, -0.12);
+    halo.position.set(0, 13.0, -0.17);
     g.add(halo);
     sanctuary.userData.haloMat = haloMat;
+
+    /* ── 누끼 십자가 3D 패널 (앞면 텍스처 + 실루엣 따라 압출한 금빛 두께·베벨) ── */
+    const CW = 11.42, CH = 13.9, CY = 12.38;   /* 패널 폭·높이·중심 높이 (누끼 1165×1418 비율) */
+    const outline = {"outer":[[0.4901,0.0197],[0.4592,0.0423],[0.4378,0.0705],[0.412,0.0762],[0.3991,0.0818],[0.3794,0.0966],[0.37,0.1086],[0.3751,0.1291],[0.4,0.1559],[0.4103,0.1791],[0.4155,0.2186],[0.4155,0.2419],[0.3803,0.2553],[0.3588,0.268],[0.3536,0.268],[0.3107,0.2228],[0.303,0.2207],[0.3142,0.2426],[0.2824,0.2151],[0.2352,0.1975],[0.2069,0.1784],[0.2318,0.2017],[0.2567,0.2433],[0.2755,0.256],[0.2738,0.2511],[0.2773,0.2511],[0.2944,0.263],[0.2901,0.2652],[0.2815,0.2595],[0.2893,0.2701],[0.2592,0.2581],[0.2609,0.2638],[0.3167,0.3011],[0.2918,0.3406],[0.2876,0.3441],[0.194,0.3413],[0.1639,0.3329],[0.1185,0.3047],[0.1047,0.3117],[0.0833,0.3329],[0.0755,0.347],[0.073,0.3611],[0.0343,0.3822],[0.0215,0.3942],[0.0112,0.4097],[0.0421,0.4422],[0.0721,0.4591],[0.0781,0.4788],[0.0936,0.4986],[0.1279,0.5183],[0.133,0.5183],[0.1622,0.4958],[0.1906,0.4859],[0.1991,0.4859],[0.1966,0.4901],[0.1991,0.4937],[0.1966,0.512],[0.2103,0.5099],[0.2172,0.5049],[0.2232,0.5106],[0.2318,0.5],[0.2283,0.488],[0.2361,0.4873],[0.2472,0.4929],[0.2592,0.4944],[0.2609,0.4972],[0.2558,0.5056],[0.2584,0.5085],[0.2695,0.5035],[0.2721,0.5],[0.2695,0.4972],[0.2893,0.4873],[0.3176,0.5275],[0.2635,0.5621],[0.2592,0.5705],[0.279,0.5635],[0.2824,0.5663],[0.2532,0.5882],[0.2266,0.6312],[0.2043,0.6509],[0.2335,0.6312],[0.279,0.6128],[0.3176,0.5804],[0.3262,0.5769],[0.3253,0.574],[0.3382,0.5642],[0.3459,0.5536],[0.3236,0.5698],[0.2798,0.6093],[0.2678,0.6135],[0.2627,0.6128],[0.285,0.5924],[0.2996,0.586],[0.3082,0.579],[0.309,0.5726],[0.2815,0.5924],[0.2798,0.591],[0.2884,0.5832],[0.2876,0.5811],[0.2515,0.6086],[0.2532,0.5924],[0.2601,0.591],[0.2712,0.5832],[0.2704,0.5797],[0.2781,0.5719],[0.2841,0.574],[0.3056,0.5628],[0.3047,0.5536],[0.3279,0.5367],[0.3476,0.5529],[0.4034,0.5818],[0.3957,0.5966],[0.3828,0.5896],[0.3751,0.5896],[0.3768,0.6001],[0.382,0.6044],[0.3794,0.6107],[0.3863,0.6142],[0.394,0.6142],[0.3983,0.6107],[0.4043,0.6185],[0.3923,0.622],[0.3863,0.6368],[0.4009,0.6368],[0.4043,0.6389],[0.412,0.6326],[0.4146,0.6347],[0.4146,0.6834],[0.406,0.7066],[0.4103,0.725],[0.4,0.7348],[0.3966,0.7165],[0.3897,0.7109],[0.3863,0.7355],[0.3906,0.7496],[0.3751,0.7764],[0.3657,0.7518],[0.3597,0.7447],[0.3571,0.7461],[0.3588,0.7764],[0.3717,0.7934],[0.3717,0.8018],[0.3622,0.8011],[0.3571,0.8096],[0.3622,0.8159],[0.3734,0.8181],[0.3811,0.8413],[0.3657,0.835],[0.3416,0.83],[0.3597,0.8498],[0.3717,0.8547],[0.3854,0.8554],[0.3966,0.8639],[0.3931,0.8653],[0.3803,0.8611],[0.3588,0.8632],[0.3631,0.8695],[0.3785,0.8766],[0.4,0.8766],[0.4026,0.8787],[0.3983,0.8858],[0.3854,0.8907],[0.376,0.8999],[0.3948,0.9013],[0.382,0.9267],[0.3674,0.9422],[0.3742,0.9633],[0.3768,0.9908],[0.6112,0.9908],[0.6112,0.9788],[0.6206,0.9408],[0.6026,0.9203],[0.594,0.902],[0.6077,0.89],[0.6086,0.8858],[0.6052,0.8829],[0.618,0.8667],[0.618,0.8611],[0.6103,0.8604],[0.618,0.8441],[0.6163,0.8293],[0.6094,0.8272],[0.6077,0.8082],[0.6034,0.7997],[0.5991,0.7983],[0.5931,0.823],[0.582,0.8392],[0.5803,0.8371],[0.5751,0.7186],[0.5803,0.713],[0.5906,0.7221],[0.5854,0.7278],[0.5854,0.7348],[0.5897,0.7384],[0.5957,0.7384],[0.5974,0.7334],[0.5923,0.7362],[0.5888,0.7313],[0.6,0.7214],[0.6009,0.7158],[0.5974,0.7123],[0.5871,0.7151],[0.5871,0.7052],[0.5966,0.6932],[0.6,0.6989],[0.6206,0.7073],[0.6249,0.6904],[0.6206,0.6805],[0.6335,0.6777],[0.6343,0.6749],[0.6249,0.665],[0.6163,0.6615],[0.6155,0.6573],[0.6043,0.6587],[0.5948,0.6664],[0.5871,0.6446],[0.6017,0.6439],[0.6137,0.6396],[0.6086,0.6312],[0.6206,0.6121],[0.5931,0.615],[0.5863,0.6086],[0.576,0.622],[0.5742,0.586],[0.6206,0.5649],[0.6584,0.5381],[0.6824,0.5127],[0.7021,0.4817],[0.7914,0.4845],[0.8292,0.4972],[0.8575,0.5183],[0.8687,0.5155],[0.8876,0.5042],[0.9039,0.4894],[0.9142,0.4718],[0.9167,0.4598],[0.9425,0.445],[0.9605,0.4302],[0.9785,0.409],[0.9631,0.39],[0.9485,0.378],[0.9176,0.3618],[0.9064,0.3329],[0.8936,0.3188],[0.8738,0.3054],[0.8687,0.3054],[0.8438,0.3237],[0.8258,0.3329],[0.8086,0.3385],[0.7974,0.3392],[0.7845,0.3336],[0.7863,0.3159],[0.7597,0.3195],[0.7502,0.3329],[0.7339,0.3265],[0.7322,0.3223],[0.7373,0.323],[0.7356,0.3188],[0.7227,0.3159],[0.7193,0.3209],[0.7099,0.3223],[0.7116,0.3265],[0.715,0.3237],[0.7185,0.3265],[0.6996,0.3399],[0.685,0.3173],[0.6721,0.3039],[0.6721,0.3004],[0.6429,0.2772],[0.6464,0.2694],[0.6403,0.275],[0.6086,0.2539],[0.576,0.2426],[0.5742,0.2362],[0.5803,0.232],[0.5837,0.2391],[0.5923,0.2454],[0.5974,0.2433],[0.6009,0.2334],[0.6009,0.2158],[0.6197,0.201],[0.6009,0.2003],[0.594,0.2045],[0.5906,0.1961],[0.6,0.1953],[0.6077,0.1897],[0.6052,0.1862],[0.6069,0.1735],[0.5906,0.1763],[0.5803,0.1812],[0.588,0.1594],[0.6129,0.1319],[0.6189,0.1093],[0.6,0.0874],[0.5811,0.0776],[0.5528,0.0719],[0.5408,0.0543],[0.5202,0.0339],[0.4987,0.0197]],"holes":[[[0.4094,0.5846],[0.4129,0.5846],[0.4155,0.5874],[0.4155,0.6171],[0.4137,0.6192],[0.4077,0.6135],[0.4026,0.6044],[0.4043,0.591]],[[0.3219,0.5331],[0.2944,0.5522],[0.2867,0.555],[0.2841,0.5578],[0.2815,0.5571],[0.279,0.5599],[0.2764,0.5585],[0.2893,0.5472],[0.3073,0.536],[0.3107,0.536],[0.3133,0.5324],[0.3202,0.5317]],[[0.3708,0.524],[0.4026,0.5106],[0.4112,0.5141],[0.4146,0.5169],[0.4146,0.548],[0.4103,0.5487],[0.3948,0.5416],[0.3717,0.5275]],[[0.6189,0.524],[0.6189,0.5261],[0.5888,0.5444],[0.5768,0.5494],[0.5742,0.5487],[0.5742,0.5162],[0.5863,0.5099]],[[0.6575,0.4817],[0.6584,0.4845],[0.6489,0.4979],[0.6326,0.5141],[0.6155,0.4908],[0.6163,0.4852],[0.6206,0.4817]],[[0.3322,0.481],[0.3691,0.4817],[0.3742,0.4866],[0.3742,0.4908],[0.3571,0.5141],[0.3373,0.4937],[0.3305,0.4838]],[[0.6953,0.3604],[0.6987,0.3583],[0.7365,0.359],[0.7339,0.3625],[0.7459,0.3632],[0.7476,0.3618],[0.7494,0.3688],[0.7425,0.3709],[0.7339,0.3709],[0.7133,0.3667],[0.7064,0.3674],[0.7013,0.3639],[0.697,0.3639]],[[0.6309,0.3568],[0.6335,0.3554],[0.6421,0.3575],[0.6884,0.359],[0.6901,0.3604],[0.6884,0.3625],[0.6781,0.3646],[0.6815,0.366],[0.691,0.3653],[0.6961,0.3681],[0.6541,0.3709],[0.6421,0.3702],[0.6369,0.3681]],[[0.7502,0.3413],[0.7451,0.3449],[0.7116,0.3456],[0.7064,0.3477],[0.7004,0.3463],[0.7133,0.3378],[0.7288,0.335],[0.7451,0.3378]],[[0.63,0.3124],[0.6326,0.3124],[0.6412,0.3202],[0.6584,0.3427],[0.6644,0.3463],[0.6627,0.3477],[0.6541,0.3456],[0.6249,0.3456],[0.618,0.3406],[0.6155,0.335]],[[0.3588,0.3124],[0.3734,0.335],[0.37,0.342],[0.3657,0.3449],[0.3288,0.3463],[0.3408,0.3279],[0.3554,0.3131]],[[0.4155,0.2793],[0.4155,0.3039],[0.4077,0.3103],[0.3983,0.3131],[0.3725,0.3011],[0.3777,0.2955],[0.4094,0.2786],[0.4137,0.2779]],[[0.5742,0.2779],[0.5768,0.2772],[0.5991,0.2877],[0.6172,0.2997],[0.6172,0.3018],[0.5906,0.3131],[0.5871,0.3131],[0.5742,0.3047]],[[0.3099,0.225],[0.3511,0.2673],[0.3536,0.268],[0.3528,0.2708],[0.3485,0.2722],[0.3296,0.2546],[0.321,0.2405],[0.309,0.2278]],[[0.2352,0.2003],[0.2395,0.1996],[0.2412,0.2017],[0.2532,0.2059],[0.2541,0.2087],[0.2781,0.232],[0.2781,0.2341],[0.2755,0.2348],[0.2618,0.2257],[0.2369,0.2045]],[[0.5785,0.1876],[0.5854,0.1975],[0.5854,0.2094],[0.5828,0.2172],[0.5751,0.2236],[0.576,0.1883]],[[0.4386,0.1114],[0.4403,0.1128],[0.4386,0.1206],[0.4412,0.1185],[0.4472,0.1192],[0.4541,0.1234],[0.4438,0.1241],[0.4352,0.1298],[0.4343,0.134],[0.4421,0.1389],[0.4309,0.1439],[0.4266,0.1509],[0.424,0.1488],[0.4223,0.1544],[0.4155,0.1375],[0.4112,0.1326],[0.4112,0.1283],[0.4034,0.1206],[0.4043,0.1164],[0.4017,0.1142],[0.4043,0.1135],[0.4086,0.1171],[0.4077,0.1199],[0.4103,0.1192],[0.4189,0.1269],[0.4266,0.1276],[0.4335,0.122],[0.4335,0.1185],[0.43,0.1157]],[[0.5476,0.0889],[0.5691,0.091],[0.5888,0.1008],[0.5957,0.1086],[0.5957,0.1121],[0.5828,0.1255],[0.5708,0.1453],[0.5657,0.1474],[0.5579,0.1417],[0.5605,0.1333],[0.5579,0.1312],[0.5562,0.1319],[0.5545,0.1283],[0.5571,0.1248],[0.5622,0.1276],[0.5708,0.1262],[0.5768,0.1206],[0.5777,0.1164],[0.5871,0.1121],[0.5871,0.1079],[0.5845,0.1044],[0.5631,0.0931],[0.5554,0.091],[0.5476,0.0917],[0.5459,0.0903]],[[0.4609,0.0769],[0.4704,0.0606],[0.4876,0.0458],[0.4936,0.048],[0.4996,0.0458],[0.5004,0.0494],[0.5073,0.0522],[0.521,0.0656],[0.5279,0.0769],[0.5279,0.0811],[0.5236,0.0818],[0.5116,0.0783],[0.5073,0.0677],[0.4953,0.0536],[0.4901,0.0564],[0.4833,0.0649],[0.4755,0.0797],[0.473,0.079],[0.4627,0.0825]]]};
+    const toXY = ([u, v]) => [(u - 0.5) * CW, (0.5 - v) * CH];
+    const cShape = new THREE.Shape();
+    outline.outer.forEach((p, i) => { const [x, y] = toXY(p); if (i === 0) cShape.moveTo(x, y); else cShape.lineTo(x, y); });
+    cShape.closePath();
+    for (const hp of outline.holes) {
+      const path = new THREE.Path();
+      hp.forEach((p, i) => { const [x, y] = toXY(p); if (i === 0) path.moveTo(x, y); else path.lineTo(x, y); });
+      path.closePath();
+      cShape.holes.push(path);
+    }
+    crossGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a53c, metalness: 0.88, roughness: 0.26, emissive: 0x7a4f0c, emissiveIntensity: 0.5 });
+    const crossGeo = new THREE.ExtrudeGeometry(cShape, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 2, curveSegments: 1 });
+    const crossBody = new THREE.Mesh(crossGeo, crossGoldMat);
+    crossBody.position.set(0, CY, -0.14);
+    crossBody.castShadow = true; crossBody.receiveShadow = true;
+    g.add(crossBody);
+    /* 앞면 — 고화질 누끼 텍스처 (빛살·후광 반투명 포함) */
+    crossFaceMat = new THREE.MeshBasicMaterial({ map: null, color: 0xffffff, transparent: true, alphaTest: 0.012, depthWrite: false, toneMapped: false, fog: true, side: THREE.DoubleSide });
+    crossFaceMesh = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), crossFaceMat);
+    crossFaceMesh.position.set(0, CY, 0.35);
+    crossFaceMesh.renderOrder = 2;
+    crossFaceMesh.visible = false;          /* 텍스처 로드 완료 후 표시 */
+    g.add(crossFaceMesh);
     /* 십자가 앞 광채 스프라이트 */
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe29a }));
-    core.scale.set(8, 11, 1); core.position.set(0, 13.6, 0.95); g.add(core);
+    core.scale.set(9, 12, 1); core.position.set(0, 13.4, 1.0); g.add(core);
     sanctuary.userData.crossGlow = core;
     /* 십자가 발치 촛대 장식 */
     for (const s of [-1, 1]) {
@@ -1939,6 +2094,210 @@ export function buildWorld(scene) {
     }
   }
 
+  /* ── 본당 입구 뒷벽(정문 위쪽 벽면) 장식 (v1.0.1) ──
+     대형 로즈 윈도우 · 고딕 석재 몰딩 · 2층 성가대 발코니 · 성화/말씀 액자 · 금빛 벽부 촛대 */
+  {
+    const WZ = -10.8;                        /* 입구 게이블 벽 실내면 (본당은 –Z 쪽) */
+    const RY = Math.PI;                      /* –Z(본당 안)을 바라보도록 */
+    const RCX = 0, RCY = 21.6, RR = 4.6;     /* 로즈 윈도우 중심 · 반지름 */
+
+    /* (1) 좌우 하단 석재 기단 띠 · 상단 코니스 띠 */
+    for (const s of [-1, 1]) {
+      Box(16.2, 1.4, 0.3, M.stoneDark, s * 10.7, 0.7, WZ - 0.15, { parent: interior });
+      Box(16.2, 0.12, 0.34, M.gold, s * 10.7, 1.46, WZ - 0.17, { parent: interior });
+    }
+    Box(38.6, 0.5, 0.34, M.ivoryDark, 0, 16.25, WZ - 0.17, { parent: interior });
+    Box(38.6, 0.1, 0.38, M.gold, 0, 16.55, WZ - 0.18, { parent: interior });
+
+    /* (2) 좌우 대형 고딕 스테인드글라스 창 (창마다 다른 팔레트) */
+    for (const s of [-1, 1]) {
+      const cx = s * 14.3, cy = 8.6, ww = 4.6, wh = 11.8;
+      const tex = T.glass[s < 0 ? 0 : 1];
+      const gm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.35, alphaTest: 0.4 });
+      glassMats.push(gm);
+      mesh(new THREE.PlaneGeometry(ww, wh), gm, cx, cy, WZ - 0.07, { parent: interior, ry: RY });
+      for (const sd of [-1, 1]) Box(0.34, wh, 0.36, M.stoneDark, cx + sd * (ww / 2 + 0.15), cy, WZ - 0.14, { parent: interior });
+      Box(ww + 0.9, 0.42, 0.46, M.stoneDark, cx, cy - wh / 2 - 0.18, WZ - 0.2, { parent: interior });
+      mesh(new THREE.TorusGeometry(ww / 2 + 0.15, 0.24, 8, 24, Math.PI), M.stoneDark, cx, cy + wh / 2 - ww / 2, WZ - 0.14, { parent: interior, ry: RY });
+      mesh(new THREE.TorusGeometry(ww / 2 - 0.08, 0.07, 6, 24, Math.PI), M.gold, cx, cy + wh / 2 - ww / 2, WZ - 0.24, { parent: interior, ry: RY });
+    }
+
+    /* (3) 정문 좌우 성화 · 말씀 액자 (금빛 액자 + 고딕 아치 몰딩) */
+    for (const s of [-1, 1]) {
+      const fx = s * 5.6, fy = 5.3, fw = 2.9, fh = 1.82;
+      mesh(new THREE.PlaneGeometry(fw + 0.34, fh + 0.34), M.gold, fx, fy, WZ - 0.1, { parent: interior, ry: RY });
+      const ftex = T.frames[s < 0 ? 2 : 3];
+      mesh(new THREE.PlaneGeometry(fw, fh), new THREE.MeshBasicMaterial({ map: ftex, fog: true }), fx, fy, WZ - 0.14, { parent: interior, ry: RY });
+      const archY = fy + fh / 2 + 0.12;
+      mesh(new THREE.TorusGeometry(1.62, 0.17, 8, 20, Math.PI), M.stoneDark, fx, archY, WZ - 0.16, { parent: interior, ry: RY });
+      mesh(new THREE.TorusGeometry(1.45, 0.05, 6, 20, Math.PI), M.gold, fx, archY, WZ - 0.28, { parent: interior, ry: RY });
+      for (const sd of [-1, 1]) {
+        const cTop = archY + 0.04;
+        Cyl(0.09, 0.11, cTop - 1.5, 8, M.stoneDark, fx + sd * 1.78, (cTop + 1.5) / 2, WZ - 0.16, { parent: interior });
+        Box(0.3, 0.16, 0.3, M.gold, fx + sd * 1.78, cTop - 0.06, WZ - 0.16, { parent: interior });
+      }
+    }
+
+    /* (4) 금빛 벽부 촛대 (좌우) — 은은한 불빛 */
+    for (const s of [-1, 1]) {
+      const g = new THREE.Group(); g.position.set(s * 9.6, 6.2, WZ - 0.02); interior.add(g);
+      /* 벽면 백플레이트 */
+      Box(0.62, 1.05, 0.14, M.gold, 0, 0, -0.07, { parent: g });
+      Box(0.42, 0.85, 0.1, M.woodDark, 0, 0, -0.16, { parent: g });
+      mesh(new THREE.SphereGeometry(0.15, 10, 8), M.goldBright, 0, 0.38, -0.22, { parent: g });
+      /* 벽에서 뻗어 나오는 금빛 팔 */
+      Box(0.12, 0.12, 0.72, M.gold, 0, -0.12, -0.46, { parent: g });
+      Box(0.72, 0.1, 0.1, M.gold, 0, -0.12, -0.82, { parent: g });
+      /* 촛대 3개 + 촛불 */
+      for (const [dx, dy] of [[0, 0.18], [-0.34, -0.02], [0.34, -0.02]]) {
+        Cyl(0.115, 0.085, 0.09, 8, M.gold, dx, dy - 0.14, -0.94, { parent: g });
+        Cyl(0.055, 0.06, 0.44, 8, M.wax, dx, dy + 0.12, -0.94, { parent: g });
+        const fl = mesh(new THREE.SphereGeometry(0.085, 8, 6), M.flame, dx, dy + 0.42, -0.94, { parent: g });
+        fl.scale.set(0.7, 1.55, 0.7);
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffcf7a }));
+        gl.scale.set(1.2, 1.2, 1); gl.position.set(dx, dy + 0.44, -0.94); g.add(gl);
+        wallFlames.push({ flame: fl, glow: gl, base: 0.85, ph: wallFlames.length * 1.7 });
+      }
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc97a }));
+      halo.scale.set(3.6, 3.6, 1); halo.position.set(0, 0.25, -0.6); g.add(halo);
+      lampDrivenGlows.push({ mat: halo.material, base: 0.42, minK: 0.5, lampK: 0.6 });
+    }
+
+    /* (5) 2층 성가대 발코니 (원목 + 금빛 기둥) */
+    {
+      const BY = 12.15, BZ = WZ - 1.95;      /* 데크 윗면 높이 · 앞쪽 끝 z */
+      /* 원목 데크 */
+      Box(18.6, 0.32, 1.95, M.woodDark, 0, BY - 0.16, WZ - 0.975, { parent: interior, cast: true });
+      /* 앞쪽 페시아 + 금띠 + 장식 구슬 */
+      Box(18.7, 0.52, 0.18, M.woodDark, 0, BY - 0.42, BZ + 0.02, { parent: interior });
+      Box(18.9, 0.13, 0.22, M.gold, 0, BY - 0.14, BZ - 0.01, { parent: interior });
+      for (let i = -6; i <= 6; i++) mesh(new THREE.SphereGeometry(0.12, 8, 6), M.goldBright, i * 1.4, BY - 0.44, BZ - 0.08, { parent: interior });
+      /* 석재 받침 꺽쇠 (코벨) 5개 + 금장 */
+      for (const bx of [-8.2, -4.1, 0, 4.1, 8.2]) {
+        Box(0.6, 0.72, 1.55, M.stoneDark, bx, BY - 0.68, WZ - 0.78, { parent: interior, cast: true });
+        Box(0.4, 0.34, 0.95, M.gold, bx, BY - 0.4, WZ - 0.62, { parent: interior });
+      }
+      /* 앞쪽 난간 */
+      const RZ = BZ + 0.16;
+      Box(18.6, 0.14, 0.2, M.woodDark, 0, BY + 0.16, RZ, { parent: interior });
+      Box(18.8, 0.2, 0.34, M.woodDark, 0, BY + 1.18, RZ, { parent: interior });
+      Box(18.86, 0.07, 0.38, M.gold, 0, BY + 1.31, RZ, { parent: interior });
+      /* 금빛 난간동자 (발루스터) */
+      for (let i = 0; i <= 30; i++) {
+        const x = -8.7 + i * 0.58;
+        if (Math.abs(x) < 0.2 || Math.abs(Math.abs(x) - 4.4) < 0.2 || Math.abs(Math.abs(x) - 8.8) < 0.2) continue;
+        Cyl(0.055, 0.065, 0.9, 8, M.gold, x, BY + 0.68, RZ, { parent: interior });
+      }
+      /* 원목 기둥 + 금빛 주두 */
+      for (const px of [-8.9, -4.45, 0, 4.45, 8.9]) {
+        Box(0.28, 1.34, 0.36, M.woodDark, px, BY + 0.67, RZ, { parent: interior });
+        Box(0.34, 0.12, 0.4, M.gold, px, BY + 1.38, RZ, { parent: interior });
+        mesh(new THREE.SphereGeometry(0.14, 10, 8), M.goldBright, px, BY + 1.52, RZ, { parent: interior });
+      }
+      /* 좌우 옆 난간 (벽까지) */
+      for (const s of [-1, 1]) {
+        Box(0.2, 0.2, 1.95, M.woodDark, s * 9.24, BY + 1.18, WZ - 0.975, { parent: interior });
+        Box(0.2, 0.14, 1.95, M.woodDark, s * 9.24, BY + 0.16, WZ - 0.975, { parent: interior });
+        for (let k = 0; k < 4; k++) Cyl(0.055, 0.06, 0.9, 8, M.gold, s * 9.24, BY + 0.68, WZ - 0.4 - k * 0.5, { parent: interior });
+        Box(0.26, 1.46, 0.26, M.woodDark, s * 9.24, BY + 0.73, RZ, { parent: interior });
+      }
+      /* 발코니 중앙 금빛 십자가 문장 */
+      Box(0.12, 0.66, 0.08, M.goldBright, 0, BY + 0.64, BZ - 0.08, { parent: interior });
+      Box(0.42, 0.12, 0.08, M.goldBright, 0, BY + 0.76, BZ - 0.08, { parent: interior });
+      /* 성가대 보면대 · 찬양집 */
+      const bookCols = [0x8f1c22, 0x1e4a8a, 0x2f6a4f, 0xb07a24, 0x6a4b9a];
+      for (let i = 0; i < 7; i++) {
+        const bx = -6.3 + i * 2.1;
+        Box(0.76, 0.06, 0.46, M.wood, bx, BY + 0.72, BZ + 0.62, { parent: interior });
+        Box(0.1, 0.74, 0.1, M.woodDark, bx, BY + 0.36, BZ + 0.68, { parent: interior });
+        const bk = Box(0.5, 0.36, 0.07, stdMat(bookCols[i % bookCols.length], { roughness: 0.8 }), bx, BY + 0.95, BZ + 0.64, { parent: interior });
+        bk.rotation.x = -0.42;
+      }
+    }
+
+    /* (6) 정문 입구 고딕 포털 몰딩 (석재 문틀 + 아치 + 팀파눔) */
+    {
+      for (const s of [-1, 1]) {
+        Box(0.62, 8.5, 0.46, M.stoneDark, s * 2.82, 4.25, WZ - 0.23, { parent: interior, cast: true });
+        Box(0.72, 0.24, 0.54, M.gold, s * 2.82, 8.42, WZ - 0.25, { parent: interior });
+        Box(0.78, 0.42, 0.58, M.stoneDark, s * 2.82, 0.21, WZ - 0.25, { parent: interior });
+      }
+      mesh(new THREE.TorusGeometry(2.86, 0.28, 10, 28, Math.PI), M.stoneDark, 0, 8.5, WZ - 0.23, { parent: interior, ry: RY });
+      mesh(new THREE.TorusGeometry(2.5, 0.08, 8, 28, Math.PI), M.gold, 0, 8.5, WZ - 0.36, { parent: interior, ry: RY });
+      mesh(new THREE.CircleGeometry(2.4, 28, 0, Math.PI), M.ivoryDark, 0, 8.5, WZ - 0.08, { parent: interior, ry: RY });
+      Box(0.2, 1.15, 0.14, M.gold, 0, 9.72, WZ - 0.2, { parent: interior });
+      Box(0.72, 0.2, 0.14, M.gold, 0, 9.98, WZ - 0.2, { parent: interior });
+    }
+
+    /* (7) 대형 스테인드글라스 장미창 (로즈 윈도우) + 고딕 석재 트레이서리 */
+    {
+      const roseMat = new THREE.MeshStandardMaterial({ map: T.roseNave, emissiveMap: T.roseNave, emissive: 0xffffff, emissiveIntensity: 0.7, transparent: true, alphaTest: 0.25, roughness: 0.4 });
+      glassMats.push(roseMat);
+      mesh(new THREE.CircleGeometry(RR, 64), roseMat, RCX, RCY, WZ - 0.1, { parent: interior, ry: RY });
+      /* 석재·금빛 고리 몰딩 */
+      mesh(new THREE.TorusGeometry(RR + 0.28, 0.36, 12, 64), M.stoneDark, RCX, RCY, WZ - 0.16, { parent: interior });
+      mesh(new THREE.TorusGeometry(RR + 0.62, 0.12, 8, 64), M.gold, RCX, RCY, WZ - 0.24, { parent: interior });
+      mesh(new THREE.TorusGeometry(RR - 0.04, 0.1, 8, 64), M.gold, RCX, RCY, WZ - 0.24, { parent: interior });
+      /* 방사형 트레이서리 창살 12개 + 안쪽·중간 고리 */
+      mesh(new THREE.TorusGeometry(1.05, 0.13, 8, 28), M.stoneDark, RCX, RCY, WZ - 0.24, { parent: interior });
+      mesh(new THREE.TorusGeometry(3.5, 0.08, 6, 48), M.stoneDark, RCX, RCY, WZ - 0.24, { parent: interior });
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const bar = Box(0.16, 2.4, 0.16, M.stoneDark, RCX + Math.sin(a) * 2.28, RCY + Math.cos(a) * 2.28, WZ - 0.24, { parent: interior });
+        bar.rotation.z = -a;
+      }
+      /* 좌우 작은 장미 문양 원창 */
+      for (const s of [-1, 1]) {
+        const sx = s * 7.9, sy = 21.8, sr = 1.12;
+        const sm = new THREE.MeshStandardMaterial({ map: T.rose, emissiveMap: T.rose, emissive: 0xffffff, emissiveIntensity: 0.7, transparent: true, alphaTest: 0.25, roughness: 0.4 });
+        glassMats.push(sm);
+        mesh(new THREE.CircleGeometry(sr, 32), sm, sx, sy, WZ - 0.12, { parent: interior, ry: RY });
+        mesh(new THREE.TorusGeometry(sr + 0.12, 0.15, 8, 32), M.stoneDark, sx, sy, WZ - 0.18, { parent: interior });
+        mesh(new THREE.TorusGeometry(sr + 0.3, 0.06, 6, 32), M.gold, sx, sy, WZ - 0.26, { parent: interior });
+      }
+      /* 고딕 첨두 아치 석재 리브 (로즈 윈도우를 감싸는 대형 아치) + 금빛 안쪽 선 */
+      for (const s of [-1, 1]) {
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(s * 9.9, 15.5, WZ - 0.16), new THREE.Vector3(s * 6.7, 25.6, WZ - 0.16), new THREE.Vector3(0, 30.0, WZ - 0.16)
+        );
+        mesh(new THREE.TubeGeometry(curve, 28, 0.27, 8, false), M.stoneDark, 0, 0, 0, { parent: interior });
+        const curve2 = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(s * 9.55, 15.7, WZ - 0.3), new THREE.Vector3(s * 6.35, 25.35, WZ - 0.3), new THREE.Vector3(0, 29.5, WZ - 0.3)
+        );
+        mesh(new THREE.TubeGeometry(curve2, 28, 0.075, 6, false), M.gold, 0, 0, 0, { parent: interior });
+        /* 아치 시작부 주두 */
+        Box(0.9, 0.56, 0.56, M.stoneDark, s * 9.9, 15.42, WZ - 0.2, { parent: interior });
+        Box(0.98, 0.14, 0.62, M.gold, s * 9.9, 15.76, WZ - 0.21, { parent: interior });
+      }
+      /* 꼭대기 키스톤 금장 */
+      Box(0.5, 0.7, 0.34, M.gold, 0, 29.95, WZ - 0.26, { parent: interior });
+      mesh(new THREE.SphereGeometry(0.18, 10, 8), M.goldBright, 0, 30.35, WZ - 0.2, { parent: interior });
+
+      /* 장미창 은은한 후광 (낮·노을·밤에 색·밝기 변화) */
+      const rg = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff1cc }));
+      rg.scale.set(15, 15, 1); rg.position.set(RCX, RCY, WZ - 0.9); interior.add(rg);
+      roseGlows.push({ sprite: rg, base: 0.4 });
+      const rg2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe4a8 }));
+      rg2.scale.set(7.5, 7.5, 1); rg2.position.set(RCX, RCY, WZ - 0.55); interior.add(rg2);
+      roseGlows.push({ sprite: rg2, base: 0.6 });
+
+      /* 장미창에서 흘러나오는 빛줄기 3개 */
+      const rayMat = new THREE.MeshBasicMaterial({ map: T.shaft, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, color: 0xffe9c0, fog: false });
+      roseRayMats.push(rayMat);
+      for (const [ox, dirx] of [[-2.4, -0.16], [0, 0], [2.4, 0.16]]) {
+        const dir = new THREE.Vector3(dirx, -0.64, -0.76).normalize();
+        const sideV = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+        const nrm = new THREE.Vector3().crossVectors(sideV, dir).normalize();
+        const L = 16;
+        const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.0, L), rayMat);
+        const m4 = new THREE.Matrix4().makeBasis(sideV, dir, nrm);
+        bm.quaternion.setFromRotationMatrix(m4);
+        bm.position.set(ox, RCY - 1.2, WZ - 0.5).addScaledVector(dir, L / 2);
+        interior.add(bm);
+      }
+    }
+  }
+
   /* ── 입구 웰컴 데스크 · 안내 팻말 ── */
   {
     const g = new THREE.Group(); g.position.set(-9.8, 0, -14.2); interior.add(g);
@@ -2133,6 +2492,7 @@ export function buildWorld(scene) {
   let timePreset = 'auto';
   let resolved = 'day';
   let lastApplied = '';
+  const _tmpCol = new THREE.Color();
 
   function resolveAuto() {
     const h = new Date().getHours() + new Date().getMinutes() / 60;
@@ -2195,12 +2555,22 @@ export function buildWorld(scene) {
     lampGlows.forEach((g) => {
       g.material.opacity = 0.12 + cur.lamp * 0.72;
     });
+    /* v1.0.1 — 입구 뒷벽 로즈 윈도우 후광 · 현판/벽부 촛대 발광 · 빛줄기 */
+    const roseK = target === 'night' ? 1.0 : target === 'sunset' ? 0.7 : 0.42;
+    const roseCol = target === 'night' ? 0xa9c4ff : target === 'sunset' ? 0xffb266 : 0xfff1cc;
+    roseGlows.forEach((r) => {
+      r.sprite.material.opacity += (r.base * roseK - r.sprite.material.opacity) * k;
+      r.sprite.material.color.lerp(_tmpCol.setHex(roseCol), k);
+    });
+    lampDrivenGlows.forEach((o) => { o.mat.opacity = o.base * (o.minK + cur.lamp * o.lampK); });
+    roseRayMats.forEach((m) => { m.opacity = 0.10 + cur.shaft * 0.28; });
     lampLights.forEach((l) => { l.light.intensity = cur.lamp * l.base; });
     crossMat.emissiveIntensity = cur.cross;
     limeGlassMats.forEach((m) => { m.emissiveIntensity = 0.3 + cur.cross * 0.35; });
     if (sanctuary.userData.haloMat) sanctuary.userData.haloMat.opacity = cur.halo;
     if (sanctuary.userData.poolMat) sanctuary.userData.poolMat.opacity = 0.16 + cur.beam * 0.26;
     if (sanctuary.userData.crossGlow) sanctuary.userData.crossGlow.material.opacity = 0.2 + cur.halo * 0.45;
+    if (crossGoldMat) crossGoldMat.emissiveIntensity = 0.22 + cur.cross * 0.42;
     beamMats.forEach((m, i) => { m.uniforms.uOpacity.value = (i === 0 ? 0.13 : 0.09) * (0.55 + cur.beam * 0.7); });
     intLights.forEach((l) => { l.light.intensity = l.base * cur.intMul; });
     lastApplied = target;
@@ -2242,6 +2612,14 @@ export function buildWorld(scene) {
       const s = 0.72 + Math.sin(t * 9 + sl.order * 1.7) * 0.08;
       sl.flame.scale.set(s, 1.5 + Math.sin(t * 7 + sl.order) * 0.12, s);
       sl.glow.material.opacity = 0.78 + Math.sin(t * 5 + sl.order) * 0.1;
+    }
+  });
+
+  /* 벽부 촛대 불꽃 일렁임 (v1.0.1) */
+  updaters.push((dt, t) => {
+    for (const f of wallFlames) {
+      f.flame.scale.set(0.7 + Math.sin(t * 9 + f.ph) * 0.06, 1.5 + Math.sin(t * 7.3 + f.ph * 1.4) * 0.12, 0.7);
+      f.glow.material.opacity = f.base * (0.86 + Math.sin(t * 6.1 + f.ph) * 0.1 + Math.sin(t * 13.3 + f.ph * 2) * 0.04);
     }
   });
 

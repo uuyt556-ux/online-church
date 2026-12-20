@@ -1,5 +1,5 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.0 — 메인 게임 로직
+   모두의메타교회 (Everyone’s Meta Church) v1.0.1 — 메인 게임 로직
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { buildWorld, LAYOUT } from './world.js';

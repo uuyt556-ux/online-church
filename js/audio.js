@@ -45,7 +45,9 @@ export const Sfx = (() => {
       analyser.connect(ctx.destination);
     } catch (e) { master.connect(ctx.destination); }
     bgmBus = ctx.createGain();
-    bgmBus.gain.value = 0.85;
+    /* v1.0.1 — 배경음악(BGM)이 너무 커서 부담 없도록 기존(0.85)의 약 33%(0.28)로 낮춤.
+       효과음(fxBus)은 그대로 두어 종·차임 소리는 선명하게 들린다. */
+    bgmBus.gain.value = 0.28;
     bgmBus.connect(master);
     fxBus = ctx.createGain();
     fxBus.gain.value = 1.0;
@@ -255,6 +257,7 @@ export const Sfx = (() => {
     }
     return {
       hasCtx: !!ctx, state: ctx ? ctx.state : 'none', enabled, unlocked, volume,
+      bgmGain: bgmBus ? Math.round(bgmBus.gain.value * 1000) / 1000 : 0,
       bgmRunning: !!bgmTimer, notesPlayed, level: Math.round(level * 1000) / 1000, lastFx, lastFxAt
     };
   }
