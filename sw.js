@@ -4,7 +4,7 @@ const CACHE = 'online-church-v1.0.2';
 const CORE = [
   './', './index.html', './styles.css?v=1.0.2',
   './js/main.js?v=1.0.2', './js/world.js', './js/avatar.js', './js/audio.js', './js/strings.js', './js/data.js', './js/live.js',
-  './vendor/three.module.min.js', './manifest.json', './assets/cross-main.webp', './assets/woncheol-lab-logo.png',
+  './vendor/three.module.min.js', './manifest.json', './assets/cross-main.webp', './assets/woncheol-lab-logo.png', './assets/bgm.m4a',
   './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'
 ];
 

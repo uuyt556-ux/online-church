@@ -1,35 +1,76 @@
 /* ============================================================
-   모두의메타교회 — 사운드 (Web Audio API 100% 코드 합성)
-   · 평화로운 피아노/오르간 아르페지오 찬송가풍 BGM (자체 작곡 · 저작권 걱정 없음)
-   · 교회 종 · 아멘 차임 · 촛불 · 헌금 · 말씀 카드 · 찬양 스웰
+   모두의메타교회 — 사운드 (v1.0.2)
+   · 배경음악(BGM): assets/bgm.m4a — 제미나이(Gemini)로 제작한 음악을 반복 재생
+   · 효과음: Web Audio API 합성 — 교회 종 · 아멘 차임 · 촛불 · 헌금 · 말씀 카드 · 찬양 스웰
    ============================================================ */
 
 export const Sfx = (() => {
-  let ctx = null, master = null, bgmBus = null, fxBus = null, analyser = null;
+  let ctx = null, master = null, fxBus = null, analyser = null;
   let enabled = true;
   let volume = 0.6;
-  let bgmTimer = null;
-  let nextNoteTime = 0;
-  let step = 0;
-  let notesPlayed = 0;
   let lastFx = '';
   let lastFxAt = 0;
   let unlocked = false;
 
-  /* F장조 계열의 평화로운 8마디 순환 (자체 작곡) */
-  const CHORDS = [
-    { root: 174.61, notes: [261.63, 329.63, 392.00, 523.25] },  /* F  */
-    { root: 196.00, notes: [293.66, 349.23, 440.00, 587.33] },  /* G  */
-    { root: 220.00, notes: [261.63, 349.23, 440.00, 523.25] },  /* Am */
-    { root: 174.61, notes: [220.00, 261.63, 349.23, 440.00] },  /* F  */
-    { root: 130.81, notes: [261.63, 329.63, 392.00, 523.25] },  /* C  */
-    { root: 146.83, notes: [293.66, 349.23, 440.00, 587.33] },  /* Dm */
-    { root: 196.00, notes: [293.66, 392.00, 493.88, 587.33] },  /* G  */
-    { root: 130.81, notes: [261.63, 329.63, 392.00, 523.25] }   /* C  */
-  ];
-  /* 아르페지오 패턴 (8분음표 8칸) — 코드 톤 인덱스 */
-  const PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
-  const STEP_DUR = 0.46;
+  /* ── 배경음악 (assets/bgm.m4a · HTMLAudioElement loop 재생) ── */
+  const BGM_SRC = new URL('../assets/bgm.m4a', import.meta.url).href;
+  /* 설정 슬라이더가 60%(기본값)일 때 BGM 볼륨 ≈ 0.30 — 은은하게 깔리는 수준 (v1.0.1의 0.28 계열).
+     슬라이더 0~100% → BGM 볼륨 0~0.5 로 비례 조절된다. */
+  const BGM_TRIM = 0.5;
+  let bgm = null;
+  const bgmState = { blocked: false, error: '' };
+
+  function ensureBgm() {
+    if (bgm) return bgm;
+    try {
+      bgm = new Audio();
+      bgm.preload = 'auto';
+      bgm.loop = true;
+      bgm.setAttribute('playsinline', '');
+      bgm.addEventListener('error', () => {
+        const e = bgm && bgm.error;
+        bgmState.error = e ? ('MediaError ' + e.code + (e.message ? ': ' + e.message : '')) : 'load error';
+      });
+      bgm.addEventListener('playing', () => { bgmState.blocked = false; bgmState.error = ''; });
+      bgm.src = BGM_SRC;
+    } catch (e) { bgm = null; bgmState.error = String(e); }
+    return bgm;
+  }
+
+  function applyBgmVolume() {
+    if (!bgm) return;
+    bgm.volume = enabled ? Math.max(0, Math.min(1, volume * BGM_TRIM)) : 0;
+    bgm.muted = !enabled;
+  }
+
+  function startBgm() {
+    init();
+    /* 사용자 제스처(unlock) 전에는 재생을 시도하지 않는다 — 모바일 자동재생 차단을 피하고
+       첫 터치/클릭(unlock)에서 바로 재생을 시작한다 (기존 규칙과 동일). */
+    if (!unlocked || !enabled) return false;
+    const a = ensureBgm();
+    if (!a) return false;
+    applyBgmVolume();
+    if (a.paused) {
+      try {
+        const pr = a.play();
+        if (pr && typeof pr.then === 'function') {
+          pr.then(() => { bgmState.blocked = false; }).catch((err) => {
+            /* 사용자 제스처 전 자동재생 차단(NotAllowedError) 등 — 다음 unlock(제스처)에서 다시 재생 */
+            bgmState.blocked = true;
+            bgmState.error = (err && err.name) ? err.name : String(err);
+          });
+        }
+      } catch (e) { bgmState.error = String(e); }
+    }
+    return true;
+  }
+
+  function stopBgm() {
+    if (!bgm) return;
+    applyBgmVolume();
+    try { bgm.pause(); } catch (e) {}
+  }
 
   function init() {
     if (ctx) return ctx;
@@ -44,11 +85,6 @@ export const Sfx = (() => {
       master.connect(analyser);
       analyser.connect(ctx.destination);
     } catch (e) { master.connect(ctx.destination); }
-    bgmBus = ctx.createGain();
-    /* v1.0.1 — 배경음악(BGM)이 너무 커서 부담 없도록 기존(0.85)의 약 33%(0.28)로 낮춤.
-       효과음(fxBus)은 그대로 두어 종·차임 소리는 선명하게 들린다. */
-    bgmBus.gain.value = 0.28;
-    bgmBus.connect(master);
     fxBus = ctx.createGain();
     fxBus.gain.value = 1.0;
     fxBus.connect(master);
@@ -57,9 +93,9 @@ export const Sfx = (() => {
 
   function unlock() {
     init();
-    if (!ctx) return;
     unlocked = true;
-    if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
+    if (ctx && ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
+    if (ctx) setMasterGain();
     if (enabled) startBgm();
   }
 
@@ -71,99 +107,24 @@ export const Sfx = (() => {
     master.gain.setTargetAtTime(target, now, 0.25);
   }
 
-  /* ── 악기: 부드러운 오르간 패드 ── */
-  function organNote(freq, when, dur, gain = 0.11) {
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.linearRampToValueAtTime(gain, when + 0.12);
-    g.gain.setValueAtTime(gain * 0.82, when + dur * 0.55);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-    g.connect(bgmBus);
-    const partials = [[1, 1], [2, 0.35], [3, 0.12], [4, 0.06]];
-    for (const [mult, amp] of partials) {
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = freq * mult;
-      const pg = ctx.createGain();
-      pg.gain.value = amp;
-      o.connect(pg); pg.connect(g);
-      o.start(when); o.stop(when + dur + 0.05);
-    }
-  }
-
-  /* ── 악기: 맑은 피아노 플럭 ── */
-  function pianoNote(freq, when, gain = 0.2) {
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, when);
-    g.gain.exponentialRampToValueAtTime(gain, when + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 1.5);
-    g.connect(bgmBus);
-    const o = ctx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.value = freq;
-    const o2 = ctx.createOscillator();
-    o2.type = 'sine';
-    o2.frequency.value = freq * 2.003;
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.0001, when);
-    g2.gain.exponentialRampToValueAtTime(gain * 0.4, when + 0.01);
-    g2.gain.exponentialRampToValueAtTime(0.0001, when + 0.7);
-    o.connect(g); o2.connect(g2); g2.connect(bgmBus);
-    o.start(when); o.stop(when + 1.6);
-    o2.start(when); o2.stop(when + 0.8);
-  }
-
-  function scheduleStep(idx, when) {
-    const bar = Math.floor(idx / 8) % CHORDS.length;
-    const beat = idx % 8;
-    const ch = CHORDS[bar];
-    /* 부드러운 베이스 (마디 첫 박) */
-    if (beat === 0) organNote(ch.root, when, STEP_DUR * 8 * 0.98, 0.075);
-    /* 아르페지오 */
-    const n = ch.notes[PATTERN[beat]];
-    pianoNote(n * 2, when, beat % 4 === 0 ? 0.15 : 0.1);
-    if (beat === 4 || beat === 0) organNote(n, when, STEP_DUR * 4 * 1.6, 0.045);
-    /* 잔잔한 멜로디 — 4·6번째 박에 코드 최상단 한 옥타브 위 */
-    if (beat === 3 || beat === 6) pianoNote(ch.notes[3] * 2, when, 0.07);
-    notesPlayed++;
-  }
-
-  function scheduler() {
-    if (!ctx || !enabled || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    if (nextNoteTime < now) nextNoteTime = now + 0.08;
-    while (nextNoteTime < now + 0.9) {
-      scheduleStep(step, nextNoteTime);
-      step++;
-      nextNoteTime += STEP_DUR;
-    }
-  }
-
-  function startBgm() {
-    init();
-    if (!ctx) return;
-    if (bgmTimer) clearInterval(bgmTimer);
-    nextNoteTime = ctx.currentTime + 0.15;
-    scheduler();
-    bgmTimer = setInterval(scheduler, 220);
-    setMasterGain();
-  }
-
-  function stopBgm() {
-    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-    setMasterGain();
-  }
-
   function setEnabled(on) {
     enabled = !!on;
-    if (enabled) { init(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); startBgm(); }
-    else { setMasterGain(); }
+    if (enabled) {
+      init();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      setMasterGain();
+      startBgm();
+    } else {
+      stopBgm();
+      setMasterGain();
+    }
     return enabled;
   }
 
   function setVolume(v) {
     volume = Math.max(0, Math.min(1, v));
     setMasterGain();
+    applyBgmVolume();
   }
 
   /* ── 효과음 ── */
@@ -255,10 +216,19 @@ export const Sfx = (() => {
         level = Math.sqrt(sum / arr.length);
       } catch (e) {}
     }
+    const bgmInfo = bgm ? {
+      src: BGM_SRC, loop: bgm.loop, paused: bgm.paused, muted: bgm.muted,
+      volume: Math.round(bgm.volume * 1000) / 1000,
+      currentTime: Math.round(bgm.currentTime * 100) / 100,
+      duration: isFinite(bgm.duration) ? Math.round(bgm.duration * 10) / 10 : 0,
+      readyState: bgm.readyState, networkState: bgm.networkState,
+      blocked: bgmState.blocked, error: bgmState.error || (bgm.error ? ('MediaError ' + bgm.error.code) : '')
+    } : null;
     return {
       hasCtx: !!ctx, state: ctx ? ctx.state : 'none', enabled, unlocked, volume,
-      bgmGain: bgmBus ? Math.round(bgmBus.gain.value * 1000) / 1000 : 0,
-      bgmRunning: !!bgmTimer, notesPlayed, level: Math.round(level * 1000) / 1000, lastFx, lastFxAt
+      bgmGain: bgm ? Math.round(bgm.volume * 1000) / 1000 : 0,
+      bgmRunning: !!(bgm && !bgm.paused), notesPlayed: 0, level: Math.round(level * 1000) / 1000,
+      lastFx, lastFxAt, bgm: bgmInfo
     };
   }
 
