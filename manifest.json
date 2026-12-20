@@ -1,0 +1,25 @@
+{
+  "id": "/online-church/",
+  "name": "모두의메타교회 — Everyone’s Meta Church (Modu Meta Church)",
+  "short_name": "모두의메타교회",
+  "description": "모두의메타교회(Modu Meta Church · Everyone’s Meta Church) — 빛으로 초대하는 대성전급 3D 온라인 예배당. 정원과 분수, 첨탑 종소리, 스테인드글라스와 파이프 오르간이 빛나는 예배당에서 기도·찬양·아멘·기도 촛불(3,000원)·감사헌금(1,000~1,000,000원)·오늘의 말씀을 체험하세요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f8f3e7",
+  "theme_color": "#f8f3e7",
+  "categories": ["lifestyle", "books"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "기도 촛불", "short_name": "촛불", "url": "./?view=candle", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "감사헌금", "short_name": "헌금", "url": "./?view=offering", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

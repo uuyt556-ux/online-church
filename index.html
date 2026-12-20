@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#f8f3e7">
+<meta name="description" content="모두의메타교회(Modu Meta Church · Everyone’s Meta Church) — 대성전급 3D 온라인 예배당. 푸른 정원과 분수, 웅장한 첨탑과 종소리, 스테인드글라스와 파이프 오르간이 빛나는 예배당에서 기도·찬양·아멘·기도 촛불(3,000원)·감사헌금(1,000~1,000,000원)·오늘의 말씀을 체험하는 3D 힐링 웹앱.">
+<title>모두의메타교회 — 3D 온라인 예배당</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="모두의메타교회">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="모두의메타교회 — 3D 온라인 예배당">
+<meta property="og:description" content="빛으로 초대하는 대성전급 3D 온라인 예배당. 기도 · 찬양 · 기도 촛불 · 감사헌금 · 오늘의 말씀.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="./styles.css?v=1.0.0">
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ───── 3D 무대 ───── -->
+  <div id="stage" class="stage" aria-label="3D 교회 월드">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <!-- 머리 위 이름표 · 말풍선 -->
+  <div id="labels" class="labels" aria-hidden="true">
+    <div id="playerBubble" class="bubble bubble--me" hidden><b data-i18n="label.me">나</b><span id="playerBubbleText"></span></div>
+    <div id="pastorBubble" class="bubble bubble--pastor" hidden><b id="pastorBubbleName">김 목사님</b><span id="pastorBubbleText"></span></div>
+  </div>
+
+  <!-- ───── 스플래시 ───── -->
+  <div id="splash" class="splash" role="dialog" aria-label="모두의메타교회">
+    <div class="splash-inner">
+      <svg class="splash-cross" viewBox="0 0 64 84" width="64" height="84" aria-hidden="true">
+        <defs>
+          <linearGradient id="gCross" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe9a6"/><stop offset="0.5" stop-color="#f0b93e"/><stop offset="1" stop-color="#c98b1e"/>
+          </linearGradient>
+        </defs>
+        <rect x="26" y="4" width="12" height="76" rx="3" fill="url(#gCross)"/>
+        <rect x="6" y="24" width="52" height="12" rx="3" fill="url(#gCross)"/>
+        <circle cx="32" cy="30" r="7" fill="#fff6d8" opacity="0.95"/>
+      </svg>
+      <p class="splash-title" data-i18n="brand.name">모두의메타교회</p>
+      <p class="splash-sub"><span data-i18n="brand.sub">EVERYONE’S META CHURCH</span> · <span data-i18n="splash.sub">예배당을 여는 중</span></p>
+      <p class="splash-dot" aria-hidden="true"><i></i></p>
+      <p class="splash-tip" data-i18n="splash.tip">잠시만 기다려 주세요 — 성스러운 빛이 당신을 맞이합니다</p>
+    </div>
+    <p class="splash-error" id="splashError" hidden></p>
+  </div>
+
+  <!-- ───── 상단 HUD ───── -->
+  <div id="hud" class="hud" hidden>
+    <div class="hud-row hud-row--main">
+      <div class="brand">
+        <span class="brand-cross" aria-hidden="true">✝</span>
+        <div class="brand-text">
+          <b data-i18n="brand.name">모두의메타교회</b>
+          <small data-i18n="brand.sub">EVERYONE’S META CHURCH</small>
+        </div>
+      </div>
+      <div class="stats">
+        <span class="pill pill--blessing" data-i18n-title="hud.blessingTitle" title="누적 은혜 포인트"><span class="pill-ico">🕊</span><span data-i18n="hud.blessing">은혜</span><b id="blessingTotal">0</b></span>
+        <span class="pill pill--pray" data-i18n-title="hud.todayPrayTitle" title="오늘 기도한 횟수"><span class="pill-ico">🙏</span><span class="pill-txt" data-i18n="hud.todayPray">오늘 기도</span><b id="prayToday">0</b></span>
+      </div>
+    </div>
+    <div class="hud-row hud-row--tools">
+      <button type="button" id="btnSound" class="tool-btn" aria-pressed="true" aria-label="BGM 끄기" title="BGM 끄기"><span id="soundIcon">🔊</span></button>
+      <button type="button" id="btnLang" class="tool-btn tool-btn--lang" data-lang-toggle="switch" aria-label="Switch to English"><span class="lang-opt is-on">KO</span><i>/</i><span class="lang-opt">EN</span></button>
+      <div id="timeToggle" class="seg" role="group" aria-label="시간대: 자동 · 낮 · 노을 · 밤" data-i18n-aria="time.label">
+        <button type="button" class="seg-btn is-on" data-time="auto" data-i18n="time.auto">자동</button>
+        <button type="button" class="seg-btn" data-time="day" data-i18n="time.day">낮</button>
+        <button type="button" class="seg-btn" data-time="sunset" data-i18n="time.sunset">노을</button>
+        <button type="button" class="seg-btn" data-time="night" data-i18n="time.night">밤</button>
+      </div>
+      <button type="button" id="btnDeco" class="tool-btn" aria-label="아바타 꾸미기" title="아바타 꾸미기" data-i18n-aria="hud.deco" data-i18n-title="hud.deco">🎨</button>
+      <button type="button" id="btnChat" class="tool-btn tool-btn--chat" aria-label="채팅" title="채팅" data-i18n-aria="hud.chat" data-i18n-title="hud.chat"><span>💬</span><span class="chat-label" data-i18n="hud.chat">채팅</span><i id="chatBadge" class="chat-badge" hidden></i></button>
+      <button type="button" id="btnProfile" class="tool-btn" aria-label="내 정보 · 설정" title="내 정보 · 설정" data-i18n-aria="hud.profile" data-i18n-title="hud.profile">⚙️</button>
+    </div>
+  </div>
+
+  <!-- ───── 하단 조작 ───── -->
+  <div id="joystick" class="joy" aria-label="이동 조이스틱">
+    <span class="joy-arrow joy-arrow--u" aria-hidden="true">▲</span>
+    <span class="joy-arrow joy-arrow--d" aria-hidden="true">▼</span>
+    <span class="joy-arrow joy-arrow--l" aria-hidden="true">◀</span>
+    <span class="joy-arrow joy-arrow--r" aria-hidden="true">▶</span>
+    <div id="joyKnob" class="joy-knob"></div>
+  </div>
+
+  <div id="actions" class="actions" role="group" aria-label="캐릭터 행동" data-i18n-aria="actions.label">
+    <button type="button" id="btnPray" class="act"><span class="act-ico">🙏</span><b data-i18n="actions.pray">기도하기</b></button>
+    <button type="button" id="btnPraise" class="act"><span class="act-ico">🎵</span><b data-i18n="actions.praise">찬양하기</b></button>
+    <button type="button" id="btnAmen" class="act"><span class="act-ico">✨</span><b data-i18n="actions.amen">아멘!</b></button>
+    <button type="button" id="btnCandle" class="act act--gold"><span class="act-ico">🕯️</span><b data-i18n="actions.candle">기도촛불 3,000원</b></button>
+    <button type="button" id="btnOffering" class="act act--gold act--wide"><span class="act-ico">💰</span><b data-i18n="actions.offering">감사헌금</b></button>
+  </div>
+
+  <button type="button" id="prompt" class="prompt" hidden></button>
+
+  <div id="floaters" class="floaters" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="fade" class="fade-veil" aria-hidden="true"></div>
+
+  <!-- ───── 모달: 아바타 꾸미기 ───── -->
+  <div id="decoModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="decoModal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="decoTitle">
+      <div class="sheet-head">
+        <h2 id="decoTitle" data-i18n="deco.title">🎨 아바타 꾸미기</h2>
+        <button type="button" class="sheet-x" data-close="decoModal" aria-label="닫기" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-lead" data-i18n="deco.lead">머리 · 머리색 · 의상 · 액세서리를 골라 나만의 예배자로 꾸며 보세요. 변경 사항은 바로 캐릭터에 반영됩니다.</p>
+        <div class="deco-tabs" id="decoTabs" role="tablist"></div>
+        <div class="deco-grid" id="decoGrid"></div>
+        <button type="button" id="btnDecoDone" class="btn btn-gold btn-block" data-i18n="deco.done">꾸미기 완료</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 기도 촛불 ───── -->
+  <div id="candleModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="candleModal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="candleTitle">
+      <div class="sheet-head">
+        <h2 id="candleTitle" data-i18n="candle.title">🕯️ 기도 촛불 켜기</h2>
+        <button type="button" class="sheet-x" data-close="candleModal" aria-label="닫기" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-lead" data-i18n="candle.lead">정성껏 이름과 기도 제목을 적어 주세요. 켜진 촛불은 예배당 기도 촛불대에 금빛 명패와 함께 켜집니다.</p>
+        <div class="lamp-preview">
+          <div class="lamp-art" aria-hidden="true"><i class="mini-candle"><i></i></i></div>
+          <div class="preview-text">
+            <span class="preview-label" data-i18n="candle.previewLabel">기도 촛불대에 놓일 촛불 미리보기</span>
+            <b id="candlePreviewName">이름을 적어 주세요</b>
+            <span id="candlePreviewWish">기도 제목이 명패 옆에 새겨집니다</span>
+          </div>
+        </div>
+        <label class="field"><span data-i18n="candle.name">이름</span>
+          <input id="candleName" class="text-input" type="text" maxlength="12" placeholder="예) 이원철" data-i18n-ph="candle.namePh" autocomplete="off" enterkeyhint="next">
+        </label>
+        <label class="field"><span class="field-row"><span data-i18n="candle.wish">기도 제목</span><em class="char-count"><b id="candleWishCount">0</b> / 60</em></span>
+          <textarea id="candleWish" class="wish-text" maxlength="60" rows="2" placeholder="예) 우리 가족 모두 건강하고 평안하게 해주세요" data-i18n-ph="candle.wishPh"></textarea>
+        </label>
+        <button type="button" id="btnPayCandle" class="btn btn-gold btn-block">기도 촛불 켜기 · 3,000원</button>
+        <p class="merit-bit" data-i18n="candle.note">🕯️ 촛불은 기도 촛불대에 켜지며 은혜 +15 · 웹에서는 테스트로 체험할 수 있어요</p>
+        <h3 class="list-title"><span data-i18n="candle.listTitle">내가 켠 기도 촛불</span> <span class="count-badge" id="candleTotal">0</span></h3>
+        <div id="candleList" class="offering-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 감사헌금 ───── -->
+  <div id="offeringModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="offeringModal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="offeringTitle">
+      <div class="sheet-head">
+        <h2 id="offeringTitle" data-i18n="offering.title">💰 감사헌금 · 선교헌금</h2>
+        <button type="button" class="sheet-x" data-close="offeringModal" aria-label="닫기" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-lead" data-i18n="offering.lead">감사의 마음, 선교의 마음을 헌금함에 정성껏 담아 올려 보세요. 올리신 봉투가 헌금함으로 날아갑니다.</p>
+        <div class="field-label" data-i18n="offering.typeLabel">헌금 종류</div>
+        <div class="type-picker" id="offeringTypes" role="radiogroup" aria-label="헌금 종류" data-i18n-aria="offering.typeLabel"></div>
+        <div class="field-label" data-i18n="offering.amountLabel">헌금 금액</div>
+        <div class="amount-grid" id="amountGrid" role="group" aria-label="헌금 금액" data-i18n-aria="offering.amountLabel"></div>
+        <input id="offeringCustom" class="text-input" type="tel" inputmode="numeric" maxlength="7" placeholder="직접 입력 (1,000 ~ 1,000,000원)" data-i18n-ph="offering.customPh" autocomplete="off">
+        <p class="amount-hint" id="offeringPlayHint" hidden data-i18n="offering.playHint">Google Play 앱에서는 아래 금액 버튼(1,000원~700,000원) 중에서 선택해 주세요.</p>
+        <div class="field-grid">
+          <label class="field"><span data-i18n="offering.name">헌금자 이름</span>
+            <input id="offeringName" class="text-input" type="text" maxlength="12" placeholder="예) 이원철" data-i18n-ph="offering.namePh" autocomplete="off"></label>
+          <label class="field"><span data-i18n="offering.wish">감사 · 기도 메시지</span>
+            <textarea id="offeringWish" class="wish-text" maxlength="40" rows="1" placeholder="예) 가족 모두 건강하게 해주셔서 감사합니다" data-i18n-ph="offering.wishPh"></textarea></label>
+        </div>
+        <div class="total-row"><span data-i18n="offering.total">올릴 헌금</span><b id="offeringTotal">1,000원</b></div>
+        <button type="button" id="btnPayOffering" class="btn btn-gold btn-block">감사헌금 올리기 · 1,000원</button>
+        <p class="merit-bit" data-i18n="offering.note">💰 헌금 은혜 +20 · 웹에서는 실제 결제 없이 테스트로 체험할 수 있어요</p>
+        <h3 class="list-title"><span data-i18n="offering.listTitle">내가 올린 헌금</span></h3>
+        <div id="offeringList" class="offering-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 오늘의 말씀 ───── -->
+  <div id="verseModal" class="modal modal--center" hidden>
+    <div class="modal-backdrop" data-close="verseModal"></div>
+    <section class="verse-sheet" role="dialog" aria-modal="true" aria-labelledby="verseHeading">
+      <p class="verse-eyebrow" id="verseEyebrow" data-i18n="verse.eyebrow">말씀 카드 · 오늘의 성경 구절</p>
+      <h2 id="verseHeading" class="verse-title" data-i18n="verse.title">오늘의 말씀</h2>
+      <div class="verse-card" id="verseCard">
+        <span class="verse-cross" aria-hidden="true">✝</span>
+        <p class="verse-text" id="verseText"></p>
+        <p class="verse-ref" id="verseRef"></p>
+        <hr class="verse-rule">
+        <p class="verse-text2" id="verseText2"></p>
+        <p class="verse-ref2" id="verseRef2"></p>
+      </div>
+      <div class="verse-actions">
+        <button type="button" id="btnVerseAgain" class="btn btn-ghost" data-i18n="verse.again">다른 말씀 뽑기</button>
+        <button type="button" id="btnVerseClose" class="btn btn-gold" data-i18n="verse.close">마음에 새기기</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 실시간 채팅 ───── -->
+  <div id="chatModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="chatModal"></div>
+    <section class="sheet sheet--chat" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+      <div class="sheet-head">
+        <h2 id="chatTitle" data-i18n="chat.title">실시간 채팅</h2>
+        <button type="button" class="sheet-x" data-close="chatModal" aria-label="닫기" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="sheet-body sheet-body--chat">
+        <p class="sheet-lead" data-i18n="chat.lead">지금 이 예배당에 함께한 성도들과 은혜를 나눠 보세요.</p>
+        <div id="chatList" class="chat-list" aria-live="polite"></div>
+        <div class="chat-input-row">
+          <input id="chatInput" class="text-input" type="text" maxlength="80" placeholder="은혜 나누기... (최대 80자)" data-i18n-ph="chat.placeholder" autocomplete="off" enterkeyhint="send">
+          <button type="button" id="btnChatSend" class="btn btn-gold" data-i18n="chat.send">보내기</button>
+        </div>
+        <p class="merit-bit" data-i18n="chat.note">이 기기의 다른 탭·창과도 실시간으로 연결됩니다</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 내 정보 · 설정 ───── -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-head">
+        <h2 id="settingsTitle" data-i18n="settings.title">내 정보 · 설정</h2>
+        <button type="button" class="sheet-x" data-close="settingsModal" aria-label="닫기" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-lead" data-i18n="settings.lead">예배당에서 부를 이름과 아바타를 정할 수 있습니다.</p>
+        <label class="field"><span data-i18n="settings.name">이름</span>
+          <div class="input-row">
+            <input id="settingsName" class="text-input" type="text" maxlength="14" placeholder="예) 은혜로운 순례자" data-i18n-ph="settings.namePh" autocomplete="off">
+            <button type="button" id="btnNameDice" class="btn-dice" aria-label="이름 추천" title="이름 추천" data-i18n-aria="settings.dice" data-i18n-title="settings.dice">🎲</button>
+          </div>
+        </label>
+        <p class="settings-stats" id="settingsStats">—</p>
+        <button type="button" id="btnSettingsDeco" class="btn btn-gold btn-block" data-i18n="settings.decoBtn">🎨 아바타 꾸미기</button>
+        <label class="field field--range"><span class="field-row"><span data-i18n="settings.volume">BGM 음량</span></span>
+          <input id="settingsVolume" class="range" type="range" min="0" max="100" step="5" value="60">
+        </label>
+        <p class="merit-bit" data-i18n="settings.note">모두의메타교회는 원철프로그램연구소가 만든 3D 온라인 예배당입니다. 모든 기록은 이 기기에 저장됩니다.</p>
+        <button type="button" id="btnSettingsSave" class="btn btn-gold btn-block" data-i18n="settings.save">저장하고 닫기</button>
+        <button type="button" id="btnSettingsReset" class="btn btn-ghost btn-block" data-i18n="settings.reset">내 기록 초기화</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ───── 모달: 결제 확인 (웹 테스트 / Google Play 인앱결제 호환) ───── -->
+  <div id="payModal" class="modal modal--center" hidden>
+    <div class="modal-backdrop" data-close="payModal"></div>
+    <section class="pay-sheet" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+      <h2 id="payTitle" class="pay-title" data-i18n="pay.title">결제 확인</h2>
+      <div class="pay-row"><span data-i18n="pay.item">상품</span><b id="payItemName">—</b></div>
+      <div class="pay-row pay-row--price"><span data-i18n="pay.price">결제 금액</span><b id="payPriceVal">—</b></div>
+      <p class="pay-note" id="payNote">테스트 버전에서는 실제 결제가 이루어지지 않습니다.</p>
+      <button type="button" id="btnPayConfirm" class="btn btn-gold btn-block">결제하기</button>
+      <button type="button" id="btnPayCancel" class="btn btn-ghost btn-block" data-i18n="pay.cancel">취소</button>
+    </section>
+  </div>
+
+</div>
+<script type="module" src="./js/main.js?v=1.0.0"></script>
+</body>
+</html>
