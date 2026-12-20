@@ -1,8 +1,8 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.3 — 메인 게임 로직
+   모두의메타교회 (Everyone’s Meta Church) v1.0.4 — 메인 게임 로직
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, LAYOUT } from './world.js?v=1.0.3';
+import { buildWorld, LAYOUT } from './world.js?v=1.0.4';
 import { buildAvatar, handWorldPos } from './avatar.js';
 import { Sfx } from './audio.js';
 import { t, applyI18n, detectLocale, setLocale, toggleLocale, onLocaleChange, getLocale } from './strings.js';
@@ -135,16 +135,130 @@ const CHOIR = [
   { ko: '성가대 이레', en: 'Choir Ire', x: 8.8, z: -79.35, dy: 0.68, outfit: 0xf3ead6, hair: 0x4a3324, hairStyle: 'wave' }
 ];
 CHOIR.forEach((c) => addNPC({ ko: c.ko, en: c.en, x: c.x, y: P.h + c.dy, z: c.z, ry: 0, outfit: c.outfit, hair: c.hair, hairStyle: c.hairStyle, state: 'idle', accessory: 'none', label: false }));
-/* 장의자에 앉은 성도 8 */
-NPCS.seated.slice(0, 8).forEach((d) => {
-  const rowZ = -20 - d.row * 2.5;
-  const x = d.block === 1 ? d.side * 11.8 : d.side * 4.76;
-  addNPC({ ko: d.ko, en: d.en, x, y: 0, z: rowZ, ry: Math.PI, outfit: d.outfit, hair: d.hair, hairStyle: d.hairStyle, state: 'sit' });
+/* ─────────── 장의자에 앉은 성도 (v1.0.4 — 무작위 분산 배치) ─────────── */
+/* 예전에는 8명이 모두 통로 끝 같은 x선(±4.76)에 줄줄이 앉아 있었다.
+   이제 world.pewSeats(286자리) 중에서 블록별로 열·줄을 섞어 고르고,
+   한 그룹 안에서는 같은 열(같은 x선)·같은 줄을 쓰지 않으며 한 줄에 전체 2명을 넘기지 않는다. */
+const seatById = new Map(world.pewSeats.map((s) => [s.id, s]));
+const npcSeatIds = new Set();
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+function assignSeatedSpots(n) {
+  const groups = ['-1:0', '1:0', '-1:1', '1:1']; /* 좌 블록0 · 우 블록0 · 좌 블록1 · 우 블록1 */
+  const order = shuffleInPlace(groups.slice());
+  const base = Math.floor(n / groups.length), rem = n % groups.length;
+  const rowCount = new Map(); /* 한 줄에 앉는 NPC 수(최대 2) */
+  const chosen = [];
+  order.forEach((k, gi) => {
+    const quota = base + (gi < rem ? 1 : 0);
+    if (quota <= 0) return;
+    const pool = world.pewSeats.filter((s) => `${s.side}:${s.block}` === k);
+    const cols = [...new Set(pool.map((s) => s.col))];
+    const rows = [...new Set(pool.map((s) => s.row))];
+    const pickCols = shuffleInPlace(cols.slice()).slice(0, Math.min(quota, cols.length));
+    const pickRows = [];
+    for (const r of shuffleInPlace(rows.slice())) {
+      if (pickRows.length >= quota) break;
+      if ((rowCount.get(r) || 0) >= 2) continue;
+      pickRows.push(r); rowCount.set(r, (rowCount.get(r) || 0) + 1);
+    }
+    for (let i = 0; i < pickRows.length && i < pickCols.length; i++) {
+      const seat = pool.find((s) => s.col === pickCols[i] && s.row === pickRows[i]);
+      if (seat && !npcSeatIds.has(seat.id)) chosen.push(seat);
+    }
+  });
+  return chosen;
+}
+const seatedSpots = assignSeatedSpots(NPCS.seated.length);
+NPCS.seated.forEach((d, i) => {
+  const seat = seatedSpots[i];
+  if (!seat) return;
+  npcSeatIds.add(seat.id);
+  addNPC({ ko: d.ko, en: d.en, x: seat.x, y: 0, z: seat.z, ry: Math.PI, outfit: d.outfit, hair: d.hair, hairStyle: d.hairStyle, state: 'sit', seatId: seat.id });
 });
+if (seatedSpots.length !== NPCS.seated.length) console.warn('[church] seated NPC spots', seatedSpots.length, '/', NPCS.seated.length);
 /* 정원 성도 4 */
 NPCS.garden.forEach((d) => addNPC({ ko: d.ko, en: d.en, x: d.x, y: 0, z: d.z, ry: d.ry, outfit: d.outfit, hair: d.hair, hairStyle: d.hairStyle, state: 'idle' }));
 /* 안내 집사 */
 addNPC({ ko: '안내 집사', en: 'Welcome Deacon', x: -9.8, y: 0, z: -15.55, ry: 0, outfit: 0x2e4a7d, hair: 0x2b2118, hairStyle: 'short', state: 'idle', accessory: 'scarf' });
+
+/* ─────────── 좌석 점유 (v1.0.4): NPC + 다른 탭·창에서 앉은 좌석 ─────────── */
+/* 같은 기기의 다른 탭/창에서 앉은 좌석을 localStorage + BroadcastChannel 로 공유해
+   서로 겹쳐 앉지 않는다(채팅 live.js 와 같은 방식). 45초마다 갱신, 닫히면 해제. */
+const SEAT_CLAIM_KEY = 'onlineChurch.seatClaims.v1';
+const seatClientId = 'c' + Math.random().toString(36).slice(2, 9);
+const remoteSeats = new Map(); /* seatId → ownerId */
+let seatChannel = null, myClaimSeatId = null, claimHeartbeat = null;
+function readSeatClaims() {
+  try {
+    const raw = localStorage.getItem(SEAT_CLAIM_KEY);
+    const o = raw ? JSON.parse(raw) : {};
+    return o && typeof o === 'object' ? o : {};
+  } catch (e) { return {}; }
+}
+function liveSeatClaims() {
+  const now = Date.now(), o = readSeatClaims();
+  for (const k of Object.keys(o)) {
+    const c = o[k];
+    if (!c || typeof c.ts !== 'number' || now - c.ts > 45000) delete o[k];
+  }
+  return o;
+}
+function refreshRemoteSeats() {
+  remoteSeats.clear();
+  const o = liveSeatClaims();
+  for (const [owner, c] of Object.entries(o)) {
+    if (owner !== seatClientId && c && c.seatId) remoteSeats.set(c.seatId, owner);
+  }
+}
+function writeSeatClaim(seatId) {
+  try {
+    const o = liveSeatClaims();
+    if (seatId) o[seatClientId] = { seatId, ts: Date.now() }; else delete o[seatClientId];
+    localStorage.setItem(SEAT_CLAIM_KEY, JSON.stringify(o));
+  } catch (e) {}
+  if (seatChannel) { try { seatChannel.postMessage({ type: 'claim', owner: seatClientId, seatId: seatId || null }); } catch (e) {} }
+  refreshRemoteSeats();
+}
+function claimSeat(seatId) {
+  myClaimSeatId = seatId;
+  writeSeatClaim(seatId);
+  if (claimHeartbeat) clearInterval(claimHeartbeat);
+  claimHeartbeat = setInterval(() => { if (myClaimSeatId) writeSeatClaim(myClaimSeatId); }, 15000);
+}
+function releaseSeatClaim() {
+  if (claimHeartbeat) { clearInterval(claimHeartbeat); claimHeartbeat = null; }
+  if (!myClaimSeatId) return;
+  myClaimSeatId = null;
+  writeSeatClaim(null);
+}
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    seatChannel = new BroadcastChannel('online-church-seats-v1');
+    seatChannel.onmessage = (ev) => {
+      const d = ev.data;
+      if (!d || d.type !== 'claim' || !d.owner || d.owner === seatClientId) return;
+      for (const [sid, ow] of [...remoteSeats]) if (ow === d.owner) remoteSeats.delete(sid);
+      if (d.seatId) remoteSeats.set(d.seatId, d.owner);
+      promptScanT = 0;
+    };
+  }
+} catch (e) { seatChannel = null; }
+window.addEventListener('storage', (ev) => { if (ev.key === SEAT_CLAIM_KEY) { refreshRemoteSeats(); promptScanT = 0; } });
+window.addEventListener('pagehide', () => { releaseSeatClaim(); });
+refreshRemoteSeats();
+function seatOccupied(seatId) { return !!seatId && (npcSeatIds.has(seatId) || remoteSeats.has(seatId)); }
+function freeSeatInAnchor(anchor) {
+  if (!anchor || !anchor.seatIds) return null;
+  for (const id of anchor.seatIds) {
+    if (seatOccupied(id)) continue;
+    const seat = seatById.get(id);
+    if (seat) return seat;
+  }
+  return null;
+}
 
 /* ─────────── 이펙트 ─────────── */
 const fxList = [];
@@ -290,9 +404,11 @@ function standIfSitting() {
     playerY = world.heightAt(pos.x, pos.z);
     targetRotY = rotY;
     currentSit = null;
+    releaseSeatClaim(); /* v1.0.4: 앉았던 자리 점유 해제 */
     avatar.setState('idle', true);
     promptType = null; /* 일어나자마자 옛 "일어서기" 버튼이 남지 않게 다음 스캔에서 다시 판정 */
     refreshPromptUI();
+    promptScanT = 0;
   }
 }
 function cancelMotion(silent = false) {
@@ -422,14 +538,19 @@ function findPrompt() {
   if (dist(c.x, c.z) < c.r) cands.push({ type: 'candle', key: 'prompt.candle', d: dist(c.x, c.z) });
   if (dist(o.x, o.z) < o.r) cands.push({ type: 'offering', key: 'prompt.offering', d: dist(o.x, o.z) });
   if (dist(v.x, v.z) < v.r) cands.push({ type: 'verse', key: 'prompt.verse', d: dist(v.x, v.z) });
-  let bestSeat = null, bd = 1.75;
-  for (const s of world.seatSpots) {
-    const d = Math.hypot(x - s.standX, z - s.standZ);
-    if (d < bd) { bd = d; bestSeat = s; }
+  /* v1.0.4 — 통로 앵커마다 '빈자리'가 있을 때만 앉기 후보. 가장 가까운 빈자리를 함께 찾아 둔다 */
+  let bestSit = null, bd = 1.75;
+  for (const a of world.seatAnchors) {
+    const d = Math.hypot(x - a.standX, z - a.standZ);
+    if (d >= bd) continue;
+    const seat = freeSeatInAnchor(a);
+    if (!seat) continue;
+    bd = d; bestSit = { anchor: a, seat };
   }
-  if (bestSeat) cands.push({ type: 'sit', key: 'prompt.sit', d: bd, spot: bestSeat });
+  if (bestSit) cands.push({ type: 'sit', key: 'prompt.sit', d: bd, spot: bestSit });
   let bestBench = null, bbd = 1.65;
   for (const s of world.benchSpots) {
+    if (seatOccupied(s.id)) continue; /* v1.0.4: 다른 탭에서 앉은 벤치 제외 */
     const d = Math.hypot(x - s.standX, z - s.standZ);
     if (d < bbd) { bbd = d; bestBench = s; }
   }
@@ -448,15 +569,22 @@ function refreshPromptUI() {
 }
 
 /* ─────────── 상호작용 실행 ─────────── */
-function sitOn(spot, isBench) {
+/* v1.0.4 — 통로 앵커(standX/standZ)와 그 통로의 '빈자리(seat)'를 받아 앉는다.
+   벤치는 seat 자리에 bench 스팟 자체를 넘기고 isBench=true. */
+function sitOn(anchor, seat, isBench) {
   standIfSitting();
-  currentSit = { standX: spot.standX, standZ: spot.standZ, seatX: spot.x !== undefined ? spot.x : spot.seatX, seatZ: spot.z !== undefined ? spot.z : spot.seatZ, ry: spot.ry, isBench };
-  pos.x = currentSit.seatX; pos.z = currentSit.seatZ;
+  const bench = !!isBench;
+  const seatId = bench ? anchor.id : seat.id;
+  const seatX = bench ? anchor.x : seat.x;
+  const seatZ = bench ? anchor.z : seat.z;
+  currentSit = { seatId, standX: anchor.standX, standZ: anchor.standZ, seatX, seatZ, ry: anchor.ry, isBench: bench };
+  pos.x = seatX; pos.z = seatZ;
   playerY = world.heightAt(pos.x, pos.z);
-  rotY = targetRotY = spot.ry;
+  rotY = targetRotY = anchor.ry;
+  claimSeat(seatId);
   avatar.setState('sit', true);
   promptType = 'stand'; refreshPromptUI(); /* 앉자마자 바로 "일어서기"로 전환(빠른 두 번째 탭이 무시되지 않게) */
-  if (performance.now() - camUserDraggedAt > 6000) camYaw = spot.ry; /* 예배 방향으로 시선 */
+  if (performance.now() - camUserDraggedAt > 6000) camYaw = anchor.ry; /* 예배 방향으로 시선 */
   Sfx.play('click');
   toast(t('toast.sit'));
 }
@@ -477,8 +605,11 @@ function execPrompt(type) {
     return;
   }
   if (type === 'sit' || type === 'bench') {
+    /* 클릭 직전 상태를 다시 확인해 그때 비어 있는 자리로만 앉는다 */
     const p = findPrompt();
-    if (p && p.spot) sitOn(p.spot, type === 'bench');
+    if (!p || p.type !== type || !p.spot) return;
+    if (type === 'bench') sitOn(p.spot, null, true);
+    else sitOn(p.spot.anchor, p.spot.seat, false);
     return;
   }
   if (type === 'candle') { openCandleModal(); return; }
@@ -1271,6 +1402,7 @@ window.__church = {
       x: +pos.x.toFixed(2), y: +playerY.toFixed(2), z: +pos.z.toFixed(2), rotY: +rotY.toFixed(2),
       avatarState: avatar.getState(), time: world.getResolvedTime(), timePreset: world.getTimePreset(),
       blessing: save.blessing, prayToday: save.prayCount, sitting: !!currentSit, prompt: promptType,
+      seat: currentSit ? { id: currentSit.seatId, isBench: currentSit.isBench } : null,
       locale: getLocale(), candles: save.candles.length, offerings: save.offerings.length,
       look: { ...save.look }, audio: Sfx.debug(), fps: Math.round(fpsAvg),
       cam: { yaw: +camYaw.toFixed(2), pitch: +camPitch.toFixed(2), dist: +camDist.toFixed(1), x: +camera.position.x.toFixed(1), y: +camera.position.y.toFixed(1), z: +camera.position.z.toFixed(1) },
@@ -1312,6 +1444,18 @@ window.__church = {
   setLocale(l) { setLocale(l); },
   toggleLocale() { toggleLocale(); },
   hasPromptText() { return $('prompt').hidden ? '' : $('prompt').textContent; },
+  seats() {
+    const seated = npcs.filter((n) => n.def.state === 'sit' && n.def.seatId).map((n) => ({ id: n.def.seatId, name: n.def.ko, x: +n.a.root.position.x.toFixed(2), z: +n.a.root.position.z.toFixed(2) }));
+    const ids = seated.map((s) => s.id);
+    return {
+      grid: world.pewSeats.length, anchors: world.seatAnchors.length, standFixes: (world.standFixes || []).length,
+      npc: seated, npcUniqueId: new Set(ids).size === ids.length,
+      npcUniqueX: new Set(seated.map((s) => s.x)).size === seated.length,
+      npcRowMax: Math.max(...[...new Set(seated.map((s) => s.z))].map((z) => seated.filter((s) => s.z === z).length)),
+      occupiedIds: [...npcSeatIds, ...remoteSeats.keys()],
+      player: currentSit ? { id: currentSit.seatId, x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), isBench: currentSit.isBench } : null
+    };
+  },
   chatSend(text) { if (chat) chat.send(text, save.name || 'Tester'); },
   chatMessages() { return chat ? chat.messages.length : 0; },
   decoState() { return { tab: decoTab, options: document.querySelectorAll('#decoGrid .deco-opt').length, tabs: document.querySelectorAll('#decoTabs .deco-tab').length }; }

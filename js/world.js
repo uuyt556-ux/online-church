@@ -1,10 +1,11 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.3 — 3D 월드
+   모두의메타교회 (Everyone’s Meta Church) v1.0.4 — 3D 월드
    대성전급 교회(첨탑 약 65m · 본당 38m×74m · 천장 31m)와 정원,
    중앙 십자가 성소(백대리석 단상 · 금빛 십자가 · 빛기둥 · 후광 ·
    스테인드글라스 · 파이프 오르간 · 샹들리에 · 성가대 · 그랜드피아노)
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
+import { ANGEL_PTS, ANGEL_TRIS, ANGEL_EDGE } from './angel-shape.js?v=1.0.4';
 
 export const LAYOUT = {
   garden: { xMin: -40, xMax: 40, zMin: 3.0, zMax: 64.6 },
@@ -29,6 +30,10 @@ const PEW_BLOCKS = [
   { cx: -13.6, w: 4.4, side: -1, block: 1 },
   { cx: 13.6, w: 4.4, side: 1, block: 1 }
 ];
+/* v1.0.4 — 자리별 좌석 그리드: 블록0(5.4m) 6자리 · 블록1(4.4m) 5자리, 간격 0.8m → 한 줄 22자리 × 13줄 = 286자리 */
+const PEW_PITCH = 0.8, PEW_COLS = [6, 5];
+/* 일어서기 좌표(통로 한가운데): 중앙 레드카펫 · 블록 사이 · 측면 통로 — v1.0.3에서 안전(충돌 박스 밖) 검증됨 */
+const AISLE_X = [3.05, 10.45, 16.8];
 const CANDLE_SLOTS = 15;
 
 /* ── 작은 유틸 ── */
@@ -667,7 +672,9 @@ export function buildWorld(scene) {
   const wallFlames = [];       /* v1.0.1 벽부 촛대 불꽃 일렁임 */
   const bellRings = [];
   const colliders = { circles: [], rects: [] };
-  const seatSpots = [];
+  const seatSpots = [];   /* v1.0.4: 통로 앵커(줄마다 좌우 3곳 = 78곳). 예전에는 통로 끝자리 78석 그 자체였다 */
+  const seatAnchors = seatSpots;
+  const pewSeats = [];    /* v1.0.4: 장의자 모든 자리(286석) — NPC·플레이어 착석 좌표 */
   const benchSpots = [];
 
   /* ─────────── 기본 매터리얼 ─────────── */
@@ -982,7 +989,7 @@ export function buildWorld(scene) {
     /* 앉는 자리: 벤치 앞쪽(+Z 로컬) */
     const fx = Math.sin(ry), fz = Math.cos(ry);
     /* v1.0.3: 벤치 충돌 반경(1.05) + 플레이어 여유(0.21) = 1.26 → 일어설 자리는 1.55 앞으로 (여유 0.29) */
-    benchSpots.push({ x: x + fx * 0.05, z: z + fz * 0.05, ry, lookX: x + fx * 4, lookZ: z + fz * 4, standX: x + fx * 1.55, standZ: z + fz * 1.55 });
+    benchSpots.push({ id: 'bench:' + benchSpots.length, x: x + fx * 0.05, z: z + fz * 0.05, ry, lookX: x + fx * 4, lookZ: z + fz * 4, standX: x + fx * 1.55, standZ: z + fz * 1.55 });
     return g;
   }
   makeBench(-7.4, 13, Math.PI / 2); makeBench(7.4, 13, -Math.PI / 2);
@@ -1187,28 +1194,78 @@ export function buildWorld(scene) {
     colliders.circles.push({ x, z, r: w * 0.95 });
     return g;
   }
-  /* 천사 */
+  /* 천사 (v1.0.4 — 대리석 천사상 누끼 텍스처 + 3D 쿠션 릴리프 입체 조각) */
   {
     const ped = makePedestal(10.2, 15.5, 1.9, 1.5, -0.35);
-    const g = new THREE.Group(); g.position.y = 1.5 + 0.62; ped.add(g);
-    const marbleW = stdMat(0xf4f1ea, { roughness: 0.55 });
-    mesh(new THREE.ConeGeometry(0.75, 2.0, 14), marbleW, 0, 1.0, 0, { parent: g, cast: true });
-    mesh(new THREE.CapsuleGeometry(0.34, 0.5, 4, 12), marbleW, 0, 2.2, 0, { parent: g, cast: true });
-    mesh(new THREE.SphereGeometry(0.29, 16, 12), marbleW, 0, 2.95, 0, { parent: g, cast: true });
-    mesh(new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), stdMat(0xe8e2d2, { roughness: 0.6 }), 0, 3.05, -0.05, { parent: g });
-    /* 날개 */
-    for (const s of [-1, 1]) {
-      const wing = mesh(new THREE.SphereGeometry(0.78, 12, 10), marbleW, s * 0.62, 2.48, -0.22, { parent: g, cast: true });
-      wing.scale.set(0.42, 1.0, 0.14); wing.rotation.z = s * 0.55; wing.rotation.y = s * -0.35;
+    const PED_TOP = 0.36 + 1.5 + 0.26;      /* 좌대 윗면 = 2.12m */
+    const g = new THREE.Group(); g.position.y = PED_TOP; ped.add(g);
+
+    /* v1.0.4 — 3D 쿠션 릴리프 메쉬
+       알파 실루엣 외곽선(452점) + 안쪽 그리드(3,500여 점)를 삼각분할하고,
+       경계는 얇게(약 9cm) · 몸통 가운데로 갈수록 두껍게(약 51cm) 앞뒤로 부풀린 진짜 입체 조각.
+       앞면·뒷면 모두 같은 누끼 텍스처로 UV 를 맞춰(뒤에서 보면 좌우 반전된 조각 뒷면) 어느 각도에서도 형태가 이어진다. */
+    const ANG_TEX_W = 912, ANG_TEX_H = 1152;
+    const ANG_H = 4.25;                      /* 천사상 본체 높이(좌대 위) → 좌대 포함 총 6.37m */
+    const ANG_ASPECT = ANG_TEX_W / ANG_TEX_H;
+    const assetUrl = (p) => new URL(p, import.meta.url).href;
+    const angelTex = new THREE.TextureLoader().load(assetUrl('../assets/angel-statue.webp'));
+    angelTex.colorSpace = THREE.SRGBColorSpace; angelTex.anisotropy = 8;
+    const angelNormal = new THREE.TextureLoader().load(assetUrl('../assets/angel-statue-normal.webp'));
+    angelNormal.anisotropy = 4;
+
+    const nP = ANGEL_PTS.length;
+    const posArr = new Float32Array(nP * 6);
+    const uvArr = new Float32Array(nP * 4);
+    for (let i = 0; i < nP; i++) {
+      const [px, py, pz] = ANGEL_PTS[i];
+      const X = px * ANG_H, Y = py * ANG_H, Z = pz * ANG_H;
+      posArr[i * 3] = X; posArr[i * 3 + 1] = Y; posArr[i * 3 + 2] = Z;          /* 앞면 (+Z) */
+      posArr[(nP + i) * 3] = X; posArr[(nP + i) * 3 + 1] = Y; posArr[(nP + i) * 3 + 2] = -Z; /* 뒷면 (-Z) */
+      const u = px / ANG_ASPECT + 0.5, v = py;
+      uvArr[i * 2] = u; uvArr[i * 2 + 1] = v;
+      uvArr[(nP + i) * 2] = u; uvArr[(nP + i) * 2 + 1] = v;
     }
-    /* 두 손 모아 기도 */
-    for (const s of [-1, 1]) {
-      const arm = mesh(new THREE.CapsuleGeometry(0.1, 0.5, 4, 8), marbleW, s * 0.26, 2.35, 0.3, { parent: g, cast: true });
-      arm.rotation.x = -1.0; arm.rotation.z = s * 0.7;
+    const capIdx = [], sideIdx = [];
+    for (let t = 0; t < ANGEL_TRIS.length; t += 3) {
+      const a = ANGEL_TRIS[t], b = ANGEL_TRIS[t + 1], c = ANGEL_TRIS[t + 2];
+      capIdx.push(a, b, c);                       /* 앞면 CCW */
+      capIdx.push(nP + a, nP + c, nP + b);        /* 뒷면 CCW(뒤에서 볼 때) */
     }
-    mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 22), M.gold, 0, 3.32, 0, { parent: g, rx: Math.PI / 2 });
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2a0 }));
-    halo.scale.set(2.4, 2.4, 1); halo.position.set(0, 3.3, 0); g.add(halo);
+    for (const [a, b] of ANGEL_EDGE) {            /* 실루엣 경계 a→b(내부 왼쪽)마다 바깥을 향하는 측면 두께 벽 */
+      sideIdx.push(a, nP + a, nP + b, a, nP + b, b);
+    }
+    const angGeo = new THREE.BufferGeometry();
+    angGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    angGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+    angGeo.setIndex(capIdx.concat(sideIdx));
+    angGeo.addGroup(0, capIdx.length, 0);
+    angGeo.addGroup(capIdx.length, sideIdx.length, 1);
+    angGeo.computeVertexNormals();
+
+    /* 면 재질: 대리석 텍스처 + 노멀맵(빛 방향에 따라 주름·깃이 입체적으로 명암짐) · 측면 재질: 대리석 단색 */
+    const angFaceMat = new THREE.MeshStandardMaterial({
+      map: angelTex, normalMap: angelNormal, normalScale: new THREE.Vector2(0.7, 0.7),
+      roughness: 0.56, metalness: 0.02
+    });
+    const angSideMat = new THREE.MeshStandardMaterial({ color: 0xe7e1d3, roughness: 0.66, metalness: 0.02 });
+    const angBody = new THREE.Mesh(angGeo, [angFaceMat, angSideMat]);
+    angBody.castShadow = true; angBody.receiveShadow = true;
+    g.add(angBody);
+    /* 받침 슬래브 아래를 받쳐 주는 대리석 3D 플린스(좌대 윗면과의 이음새를 정리) */
+    Box(1.62, 0.12, 0.6, M.marble, 0, -0.06, 0, { parent: g, cast: true });
+    Box(1.5, 0.1, 0.52, stdMat(0xece7da, { roughness: 0.58 }), 0, 0.02, 0, { parent: g, cast: true });
+
+    /* 은은한 금빛 후광 — 머리 뒤, 낮에도 옅게 / 노을·밤에 더 밝게 */
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe4b0 }));
+    halo.scale.set(3.2, 3.2, 1); halo.position.set(0, ANG_H * 0.80, -0.34); g.add(halo);
+    lampDrivenGlows.push({ mat: halo.material, base: 0.5, minK: 0.4, lampK: 0.8 });
+
+    /* 스포트라이트 — 앞쪽 위에서 천사상·좌대를 은은하게 비춤(노을·밤에 켜짐) */
+    const spot = new THREE.SpotLight(0xffe9c6, 0, 18, Math.PI / 5.0, 0.7, 1.5);
+    spot.position.set(0.9, 6.4, 4.4);
+    spot.target.position.set(0, 1.5, 0);
+    g.add(spot); g.add(spot.target);
+    lampLights.push({ light: spot, base: 85 });
   }
   /* 비둘기 (평화의 상) */
   {
@@ -2062,14 +2119,45 @@ export function buildWorld(scene) {
         /* 좌석 앞면 장식 금띠 */
         k++;
       }
-      /* 앉을 자리 (통로 쪽 끝) — v1.0.3: 일어서는 자리(standX)는 반드시 장의자 충돌 박스 바깥, 통로 한가운데 */
+    }
+
+    /* ── v1.0.4 — 장의자 좌석 그리드(286석)와 통로 앵커(78곳) ──
+       기존에는 통로 끝자리 6곳(78석)만 앉을 수 있고 NPC들도 같은 x선에 일렬로 앉아 겹쳤다.
+       이제 블록의 모든 자리를 좌석으로 정의하고, 통로 한가운데(standX/standZ)에서
+       그 통로에 가장 가까운 빈자리로 안내한다. 일어설 때는 통로 좌표 그대로 안전하다. */
+    for (let r = 0; r < rows; r++) {
+      const z = PEW_Z0 - r * PEW_DZ;
       for (const side of [-1, 1]) {
-        /* 중앙 레드카펫 통로 끝자리: 착석 x=±4.72(장의자 안) → 일어서기 x=±3.05 (장의자 충돌 박스 유효 경계 ±3.74 바깥) */
-        seatSpots.push({ seatX: side * 4.72, seatZ: z, standX: side * 3.05, standZ: z, ry: Math.PI });
-        /* 가운데 좁은 통로 끝자리: 착석 x=±11.86 → 일어서기 x=±10.45 (중앙 블록 9.86 · 측면 블록 11.04 사이 통로 중앙) */
-        seatSpots.push({ seatX: side * 11.86, seatZ: z, standX: side * 10.45, standZ: z, ry: Math.PI });
-        /* 측면 통로 끝자리: 착석 x=±15.42 → 일어서기 x=±16.8 (측면 블록 16.16 바깥 · 벽 17.5 안쪽) */
-        seatSpots.push({ seatX: side * 15.42, seatZ: z, standX: side * 16.8, standZ: z, ry: Math.PI });
+        for (const b of PEW_BLOCKS) {
+          if (b.side !== side) continue;
+          const cols = PEW_COLS[b.block];
+          for (let i = 0; i < cols; i++) {
+            const x = +(b.cx + b.side * (i - (cols - 1) / 2) * PEW_PITCH).toFixed(2);
+            /* 이 자리를 쓰는 통로: 블록0은 중앙(3.05)·블록 사이(10.45), 블록1은 블록 사이(10.45)·측면(16.8) 중 가까운 쪽 */
+            const cand = b.block === 0 ? [AISLE_X[0], AISLE_X[1]] : [AISLE_X[1], AISLE_X[2]];
+            const ax = Math.abs(Math.abs(x) - cand[0]) <= Math.abs(Math.abs(x) - cand[1]) ? cand[0] : cand[1];
+            pewSeats.push({
+              id: `pew:${r}:${side > 0 ? 'R' : 'L'}:${b.block}:${i}`,
+              x, z, row: r, side, block: b.block, col: i,
+              aisleX: side * ax, ry: Math.PI
+            });
+          }
+        }
+      }
+      /* 통로 앵커 6곳(한 줄에 좌우 3곳) — 좌석은 통로에 가까운 순으로 정렬 */
+      for (const side of [-1, 1]) {
+        for (const ax of AISLE_X) {
+          const standX = side * ax;
+          const seats = pewSeats
+            .filter((s) => s.row === r && s.aisleX === standX)
+            .sort((a, b2) => Math.abs(a.x - standX) - Math.abs(b2.x - standX) || a.x - b2.x);
+          seatSpots.push({
+            id: `aisle:${r}:${side > 0 ? 'R' : 'L'}:${ax}`,
+            standX, standZ: z, ry: Math.PI,
+            seatX: seats[0] ? seats[0].x : standX, seatZ: z,
+            seatIds: seats.map((s) => s.id)
+          });
+        }
       }
     }
     [seatI, backI, kneeI, endI].forEach((im) => { im.instanceMatrix.needsUpdate = true; interior.add(im); });
@@ -2958,7 +3046,7 @@ export function buildWorld(scene) {
     flyEnvelope,
     offeringBoxPos,
     cardGroup,
-    seatSpots, benchSpots,
+    seatSpots, seatAnchors, benchSpots, pewSeats,
     sanctuary,
     crossMat, beamMats, glassMats
   };
