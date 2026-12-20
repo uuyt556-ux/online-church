@@ -1,9 +1,9 @@
-/* 모두의메타교회 (v1.0.2) 서비스 워커 · 캐시 online-church-v1.0.2
+/* 모두의메타교회 (v1.0.3) 서비스 워커 · 캐시 online-church-v1.0.3
    네트워크 우선(최신 반영) + 오프라인 폴백 캐시 */
-const CACHE = 'online-church-v1.0.2';
+const CACHE = 'online-church-v1.0.3';
 const CORE = [
-  './', './index.html', './styles.css?v=1.0.2',
-  './js/main.js?v=1.0.2', './js/world.js', './js/avatar.js', './js/audio.js', './js/strings.js', './js/data.js', './js/live.js',
+  './', './index.html', './styles.css?v=1.0.3',
+  './js/main.js?v=1.0.3', './js/world.js?v=1.0.3', './js/avatar.js', './js/audio.js', './js/strings.js', './js/data.js', './js/live.js',
   './vendor/three.module.min.js', './manifest.json', './assets/cross-main.webp', './assets/woncheol-lab-logo.png', './assets/bgm.m4a',
   './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png'
 ];

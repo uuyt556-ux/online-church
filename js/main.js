@@ -1,8 +1,8 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.2 — 메인 게임 로직
+   모두의메타교회 (Everyone’s Meta Church) v1.0.3 — 메인 게임 로직
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
-import { buildWorld, LAYOUT } from './world.js';
+import { buildWorld, LAYOUT } from './world.js?v=1.0.3';
 import { buildAvatar, handWorldPos } from './avatar.js';
 import { Sfx } from './audio.js';
 import { t, applyI18n, detectLocale, setLocale, toggleLocale, onLocaleChange, getLocale } from './strings.js';
@@ -284,11 +284,15 @@ function hidePlayerBubble() { $('playerBubble').hidden = true; }
 
 function standIfSitting() {
   if (currentSit) {
-    pos.x = currentSit.standX; pos.z = currentSit.standZ;
+    /* v1.0.3 — 일어설 때 장의자·벤치 충돌 박스 안에 남지 않도록 안전한 통로 좌표로 보정 */
+    const safe = world.nearestFree(currentSit.standX, currentSit.standZ, 0.2);
+    pos.x = safe.x; pos.z = safe.z;
     playerY = world.heightAt(pos.x, pos.z);
     targetRotY = rotY;
     currentSit = null;
     avatar.setState('idle', true);
+    promptType = null; /* 일어나자마자 옛 "일어서기" 버튼이 남지 않게 다음 스캔에서 다시 판정 */
+    refreshPromptUI();
   }
 }
 function cancelMotion(silent = false) {
@@ -451,6 +455,7 @@ function sitOn(spot, isBench) {
   playerY = world.heightAt(pos.x, pos.z);
   rotY = targetRotY = spot.ry;
   avatar.setState('sit', true);
+  promptType = 'stand'; refreshPromptUI(); /* 앉자마자 바로 "일어서기"로 전환(빠른 두 번째 탭이 무시되지 않게) */
   if (performance.now() - camUserDraggedAt > 6000) camYaw = spot.ry; /* 예배 방향으로 시선 */
   Sfx.play('click');
   toast(t('toast.sit'));

@@ -1,5 +1,5 @@
 /* ============================================================
-   모두의메타교회 (Everyone’s Meta Church) v1.0.1 — 3D 월드
+   모두의메타교회 (Everyone’s Meta Church) v1.0.3 — 3D 월드
    대성전급 교회(첨탑 약 65m · 본당 38m×74m · 천장 31m)와 정원,
    중앙 십자가 성소(백대리석 단상 · 금빛 십자가 · 빛기둥 · 후광 ·
    스테인드글라스 · 파이프 오르간 · 샹들리에 · 성가대 · 그랜드피아노)
@@ -981,7 +981,8 @@ export function buildWorld(scene) {
     colliders.circles.push({ x, z, r: 1.05 });
     /* 앉는 자리: 벤치 앞쪽(+Z 로컬) */
     const fx = Math.sin(ry), fz = Math.cos(ry);
-    benchSpots.push({ x: x + fx * 0.05, z: z + fz * 0.05, ry, lookX: x + fx * 4, lookZ: z + fz * 4, standX: x + fx * 1.3, standZ: z + fz * 1.3 });
+    /* v1.0.3: 벤치 충돌 반경(1.05) + 플레이어 여유(0.21) = 1.26 → 일어설 자리는 1.55 앞으로 (여유 0.29) */
+    benchSpots.push({ x: x + fx * 0.05, z: z + fz * 0.05, ry, lookX: x + fx * 4, lookZ: z + fz * 4, standX: x + fx * 1.55, standZ: z + fz * 1.55 });
     return g;
   }
   makeBench(-7.4, 13, Math.PI / 2); makeBench(7.4, 13, -Math.PI / 2);
@@ -2061,11 +2062,14 @@ export function buildWorld(scene) {
         /* 좌석 앞면 장식 금띠 */
         k++;
       }
-      /* 앉을 자리 (통로 쪽 끝) */
+      /* 앉을 자리 (통로 쪽 끝) — v1.0.3: 일어서는 자리(standX)는 반드시 장의자 충돌 박스 바깥, 통로 한가운데 */
       for (const side of [-1, 1]) {
-        seatSpots.push({ seatX: side * 4.72, seatZ: z, standX: side * 4.55, standZ: z, ry: Math.PI });
+        /* 중앙 레드카펫 통로 끝자리: 착석 x=±4.72(장의자 안) → 일어서기 x=±3.05 (장의자 충돌 박스 유효 경계 ±3.74 바깥) */
+        seatSpots.push({ seatX: side * 4.72, seatZ: z, standX: side * 3.05, standZ: z, ry: Math.PI });
+        /* 가운데 좁은 통로 끝자리: 착석 x=±11.86 → 일어서기 x=±10.45 (중앙 블록 9.86 · 측면 블록 11.04 사이 통로 중앙) */
         seatSpots.push({ seatX: side * 11.86, seatZ: z, standX: side * 10.45, standZ: z, ry: Math.PI });
-        seatSpots.push({ seatX: side * 15.42, seatZ: z, standX: side * 16.3, standZ: z, ry: Math.PI });
+        /* 측면 통로 끝자리: 착석 x=±15.42 → 일어서기 x=±16.8 (측면 블록 16.16 바깥 · 벽 17.5 안쪽) */
+        seatSpots.push({ seatX: side * 15.42, seatZ: z, standX: side * 16.8, standZ: z, ry: Math.PI });
       }
     }
     [seatI, backI, kneeI, endI].forEach((im) => { im.instanceMatrix.needsUpdate = true; interior.add(im); });
@@ -2886,13 +2890,53 @@ export function buildWorld(scene) {
     return { x: nx, z: nz };
   }
 
+  /* ───── v1.0.3 — 앉기 자리 안전 좌표 보정 ─────
+     장의자·벤치에 앉았다 일어설 때, 일어서는 좌표가 충돌 박스 안이면
+     resolveMove 가 매 프레임 제자리를 반환해 영영 걸어 나올 수 없다.
+     (1) 모든 앉기 자리의 일어서기 좌표를 충돌 박스 밖 + 최소 여유(clearance)로 보정하고
+     (2) 혹시 다른 경로로 박스 안에 서게 되더라도 가장 가까운 안전한 통로 좌표를 찾아 준다. */
+  function isFree(x, z) { return regionOK(x, z) && !collides(x, z); }
+  function hasClearance(x, z, c) {
+    if (c <= 0) return isFree(x, z);
+    if (!isFree(x, z)) return false;
+    return isFree(x + c, z) && isFree(x - c, z) && isFree(x, z + c) && isFree(x, z - c);
+  }
+  function nearestFree(x, z, clearance = 0.3) {
+    if (hasClearance(x, z, clearance)) return { x, z, moved: 0 };
+    const step = 0.25, maxR = 10;
+    for (let r = step; r <= maxR + 1e-6; r += step) {
+      const n = Math.max(8, Math.round(r * 8));
+      let best = null, bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + r * 0.37;
+        const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+        if (!hasClearance(px, pz, clearance)) continue;
+        const d = (px - x) * (px - x) + (pz - z) * (pz - z);
+        if (d < bestD) { bestD = d; best = { x: px, z: pz, moved: r }; }
+      }
+      if (best) return best;
+    }
+    return { x, z, moved: Infinity };
+  }
+  /* 빌드 직후 모든 앉기 자리의 일어서기 좌표를 검증·보정 */
+  const standFixes = [];
+  for (const s of [...seatSpots, ...benchSpots]) {
+    /* 여유 0.2m: 벤치 앞처럼 한쪽이 가구인 자리도 정면 그대로 통과(양쪽 통로 0.52m 이상 확보) */
+    const safe = nearestFree(s.standX, s.standZ, 0.2);
+    if (safe.moved > 0) {
+      standFixes.push({ kind: s.seatX !== undefined ? 'pew' : 'bench', from: [+s.standX.toFixed(2), +s.standZ.toFixed(2)], to: [+safe.x.toFixed(2), +safe.z.toFixed(2)] });
+      s.standX = +safe.x.toFixed(2); s.standZ = +safe.z.toFixed(2);
+    }
+  }
+  if (standFixes.length && typeof console !== 'undefined') console.warn('[church] stand spot fixed', standFixes.length);
+
   return {
     LAYOUT, T, M,
     update, setTimePreset,
     applyTimeInstant: () => applyTime(0, true),
     getTimePreset: () => timePreset,
     getResolvedTime: () => lastApplied,
-    heightAt, regionOK, resolveMove,
+    heightAt, regionOK, resolveMove, isFree, nearestFree, standFixes,
     ringBell,
     candleSlots,
     activateCandle(slotIdx, name, wish) { /* 실제 점등은 main 에서 이름 그리기 포함 */ },
