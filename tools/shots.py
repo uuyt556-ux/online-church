@@ -38,6 +38,8 @@ class H:
         time.sleep(0.35)
     def fill(self, sel, val):
         self.page.fill(sel, val); time.sleep(0.15)
+    def press(self, sel, key):
+        self.page.press(sel, key); time.sleep(0.2)
 
 def setup(h, body):
     exec(body, {'h': h, 'time': time})
