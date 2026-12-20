@@ -10,6 +10,9 @@ export const STR = {
     'brand.tagline': '빛으로 초대하는 온라인 예배당',
     'splash.sub': '예배당을 여는 중',
     'splash.tip': '잠시만 기다려 주세요 — 성스러운 빛이 당신을 맞이합니다',
+    'splash.maker': '원철프로그램연구소',
+    'splash.makerSub': 'WONCHEOL PROGRAM LAB',
+    'splash.makerAria': '제작 원철프로그램연구소',
 
     'hud.blessing': '은혜',
     'hud.todayPray': '오늘 기도',
@@ -194,6 +197,9 @@ export const STR = {
     'brand.tagline': 'An online sanctuary of light',
     'splash.sub': 'Opening the sanctuary',
     'splash.tip': 'One moment — a holy light is welcoming you',
+    'splash.maker': 'Woncheol Program Lab',
+    'splash.makerSub': '원철프로그램연구소',
+    'splash.makerAria': 'Made by Woncheol Program Lab',
 
     'hud.blessing': 'Blessing',
     'hud.todayPray': 'Prayed today',

@@ -1,9 +1,12 @@
-# 모두의메타교회 — Everyone’s Meta Church (v1.0.1)
+# 모두의메타교회 — Everyone’s Meta Church (v1.0.2)
 
 빛으로 초대하는 대성전급 3D 온라인 예배당. Three.js 기반의 3D 힐링 웹앱(PWA)입니다.
 
 - 라이브: https://woncheollab.com/online-church/
 - 제작: 원철프로그램연구소
+
+## v1.0.2 업데이트
+- **스플래시 하단 제작사 브랜드 추가**: 로딩 스플래시 화면 하단에 `원철프로그램연구소`(영문 표기 `WONCHEOL PROGRAM LAB`) 로고 락업을 은은한 알약형 배지로 배치. 영문(EN) 전환 시 `Woncheol Program Lab` / `원철프로그램연구소`로 바뀝니다.
 
 ## v1.0.1 업데이트
 - **본당 입구 뒷벽 꾸미기**: 정문 위 넓은 벽면에 12꽃잎 대형 스테인드글라스 **로즈 윈도우**와 고딕 석재 몰딩·첨두 아치 리브, 그 아래 **2층 성가대 발코니(원목+금빛 난간·보면대·찬양집)**, 좌우 대형 고딕 창·성화/말씀 액자·금빛 벽부 촛대(은은한 불빛) 추가. 낮/노을/밤에 맞춰 장미창 빛·후광 색과 밝기가 바뀝니다.
@@ -39,4 +42,5 @@ python3 -m http.server 8080
 - `js/data.js` — 말씀 24선 · 설교 · NPC · 꾸미기 · 헌금
 - `js/live.js` — 실시간 채팅(로컬 폴백)
 - `assets/cross-main.webp` — 성소 메인 십자가 누끼 텍스처(투명 배경, 1165×1418)
+- `assets/woncheol-lab-logo.png` — 원철프로그램연구소 로고(스플래시 하단 브랜드용, 180×180)
 - `vendor/three.module.min.js` — Three.js r170 (MIT)
