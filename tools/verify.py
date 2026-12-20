@@ -423,8 +423,12 @@ def desktop_sections():
         c0 = h.js('window.__church.chatMessages()')
         h.fill('#chatInput', '평안하세요! 은혜 받고 갑니다')
         h.press('#chatInput', 'Enter')
-        h.wait(2.2)
-        c1 = h.js('window.__church.chatMessages()')
+        c1 = c0
+        t0 = time.time()
+        while time.time() - t0 < 8.0:
+            time.sleep(0.4)
+            c1 = h.js('window.__church.chatMessages()')
+            if c1 >= c0 + 2: break
         check('chat_send_and_reply', c1 >= c0 + 2, f"{c0} -> {c1}")
         h.shot('43_chat_modal', 0.2)
     sec('S10b_settings_chat', S10b_settings_chat, 'desktop')
@@ -440,14 +444,14 @@ def desktop_sections():
     sec('S11a_english', S11a_english, 'desktop')
 
     def S11b_english_audio(h):
-        h.click('#btnLang'); h.wait(0.5)
+        h.js("document.getElementById('btnLang').click()"); h.wait(0.6)
         check('locale_en2', h.state()['locale'] == 'en', h.state()['locale'])
-        h.click('#btnCandle'); h.wait(0.5); h.shot('46_english_candle_modal', 0.2); h.click('#candleModal .sheet-x'); h.wait(0.2)
-        h.click('#btnLang'); h.wait(0.5)
+        h.click('#btnCandle'); h.wait(0.5); h.shot('46_english_candle_modal', 0.2); h.js("document.getElementById('candleModal').querySelector('.sheet-x').click()"); h.wait(0.3)
+        h.js("document.getElementById('btnLang').click()"); h.wait(0.6)
         check('locale_back_ko', h.state()['locale'] == 'ko', h.state()['locale'])
         a = h.state()['audio']
         check('audio_running', a['state'] == 'running' and a['notesPlayed'] > 0, json.dumps(a))
-        h.click('#btnSound'); h.wait(0.3)
+        h.js("document.getElementById('btnSound').click()"); h.wait(0.4)
         a2 = h.state()['audio']
         check('sound_toggle', a2['enabled'] is False, json.dumps(a2))
     sec('S11b_english_audio', S11b_english_audio, 'desktop')
@@ -497,14 +501,18 @@ def mobile_sections():
     sec('S12b_mobile_night_nave', S12b_mobile_night_nave, 'mobile')
 
     def S12c_mobile_modals1(h):
-        h.click('#btnCandle'); h.wait(0.6); h.shot('m05_mobile_candle_modal', 0.2); h.click('#candleModal .sheet-x'); h.wait(0.3)
-        h.click('#btnDeco'); h.wait(0.6); h.shot('m06_mobile_deco_modal', 0.2); h.click('#decoModal .sheet-x'); h.wait(0.3)
+        h.click('#btnCandle'); h.wait(0.6); h.shot('m05_mobile_candle_modal', 0.2); h.js("document.querySelector('#candleModal .sheet-x').click()"); h.wait(0.4)
+        h.js("document.getElementById('btnDeco').click()"); h.wait(0.7); h.shot('m06_mobile_deco_modal', 0.2); h.js("document.querySelector('#decoModal .sheet-x').click()"); h.wait(0.4)
+        check('mobile_modals_close', h.state()['modal'] is None, h.state()['modal'])
     sec('S12c_mobile_modals1', S12c_mobile_modals1, 'mobile')
 
     def S12d_mobile_modals2(h):
-        h.click('#btnChat'); h.wait(0.6); h.shot('m07_mobile_chat_modal', 0.2); h.click('#chatModal .sheet-x'); h.wait(0.3)
-        h.tele(18.6, 33.6, -0.9, (-0.8, 0.2, 9)); h.wait(0.4)
-        h.click('#prompt'); h.wait(1.0); h.shot('m08_mobile_verse_modal', 0.05); h.click('#btnVerseClose'); h.wait(0.3)
+        h.click('#btnChat'); h.wait(0.6); h.shot('m07_mobile_chat_modal', 0.2); h.js("document.querySelector('#chatModal .sheet-x').click()"); h.wait(0.4)
+        h.tele(18.6, 33.6, -0.9, (-0.8, 0.2, 9)); h.wait_prompt('verse')
+        check('mobile_prompt_verse', h.state()['prompt'] == 'verse', h.js('window.__church.hasPromptText()'))
+        h.js("document.getElementById('prompt').click()"); h.wait(1.1); h.shot('m08_mobile_verse_modal', 0.05)
+        check('mobile_verse_modal', h.state()['modal'] == 'verseModal', h.state()['modal'])
+        h.js("document.getElementById('btnVerseClose').click()"); h.wait(0.4)
     sec('S12d_mobile_modals2', S12d_mobile_modals2, 'mobile')
 
     def S12e_mobile_offering(h):

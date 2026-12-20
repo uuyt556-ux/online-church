@@ -49,12 +49,12 @@ SHOTS = [
  ('06_garden_night_church', 'desk', "h.time('night'); h.tele(0, 7.5, 0, (0, 0.16, 12.5))"),
  ('07_garden_night_fountain', 'desk', "h.time('night'); h.tele(13, 34, -0.35, (0.4, 0.14, 12))"),
  ('08_tower_bell_ring', 'desk', "h.time('day'); h.tele(0, 5.0, 0, (0, 0.3, 13)); h.wait(0.8); h.js(\"document.getElementById('prompt').click()\"); h.wait(0.55)"),
- ('09_nave_entrance_view', 'desk', "h.time('day'); h.tele(0, -13.5, 0, (0, 0.12, 9))"),
+ ('09_nave_entrance_view', 'desk', "h.time('day'); h.tele(0, -14.5, 0, (0, 0.12, 10))"),
  ('10_nave_mid_day', 'desk', "h.time('day'); h.tele(0, -30, 0, (0, 0.1, 9))"),
  ('11_sanctuary_wide_day', 'desk', "h.time('day'); h.tele(0, -55, 0, (0, 0.06, 8))"),
- ('12_sanctuary_cross_beam', 'desk', "h.time('day'); h.tele(0, -60.5, 0, (0, 0.02, 7.5))"),
- ('13_altar_flowers_candles', 'desk', "h.time('day'); h.tele(-4.2, -62.0, 0.25, (0.25, 0.1, 9))"),
- ('14_sanctuary_night', 'desk', "h.time('night'); h.tele(0, -60.5, 0, (0, 0.02, 7.5))"),
+ ('12_sanctuary_cross_beam', 'desk', "h.time('day'); h.tele(0, -63.4, 0, (0, 0.03, 5.6))"),
+ ('13_altar_flowers_candles', 'desk', "h.time('day'); h.tele(-3.4, -64.4, 0.25, (0.25, 0.08, 6.4))"),
+ ('14_sanctuary_night', 'desk', "h.time('night'); h.tele(0, -63.4, 0, (0, 0.03, 5.6))"),
  ('15_pipe_organ', 'desk', "h.time('day'); h.tele(3.5, -71.5, -0.35, (-0.3, 0.1, 8))"),
  ('16_grand_piano', 'desk', "h.time('day'); h.tele(-4.5, -68, 0.6, (0.6, 0.2, 8))"),
  ('17_choir_stalls', 'desk', "h.time('day'); h.tele(6.2, -72.8, -0.5, (-0.5, 0.16, 8))"),
@@ -96,7 +96,7 @@ SHOTS = [
  ('m07_mobile_chat_modal', 'mob', "h.time('day'); h.click('#btnChat'); h.wait(0.6)"),
  ('m08_mobile_verse_modal', 'mob', "h.time('day'); h.tele(18.6, 33.6, -0.9, (-0.8, 0.2, 9)); h.wait(1.0); h.js(\"document.getElementById('prompt').click()\"); h.wait(1.4)"),
  ('m09_mobile_offering_modal', 'mob', "h.time('day'); h.click('#btnOffering'); h.wait(0.6)"),
- ('m10_mobile_sanctuary_night', 'mob', "h.time('night'); h.tele(0, -60.5, 0, (0, 0.02, 7.5))"),
+ ('m10_mobile_sanctuary_night', 'mob', "h.time('night'); h.tele(0, -63.4, 0, (0, 0.03, 6.2))"),
 ]
 
 def run_shot(pw, mode, name, body):
@@ -116,6 +116,10 @@ def run_shot(pw, mode, name, body):
     except Exception as e:
         print('  setup warn', name, str(e)[:120])
     try:
+        if 'toast' not in name and 'done' not in name:
+            try:
+                h.js("(() => { const t = document.getElementById('toast'); if (t) { t.classList.remove('is-show'); t.style.display = 'none'; } const f = document.getElementById('floaters'); if (f) f.innerHTML = ''; })()")
+            except Exception: pass
         h.js('window.__church.pause(true)')
         time.sleep(0.2)
         h.js('window.__church.renderOnce()')

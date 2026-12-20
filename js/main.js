@@ -1234,6 +1234,24 @@ function boot() {
   }, 550);
 }
 
+function teleportSnap() {
+  const cp = Math.cos(camPitch);
+  let cx = pos.x + Math.sin(camYaw) * cp * camDist;
+  let cz = pos.z + Math.cos(camYaw) * cp * camDist;
+  let cy = (playerY + (currentSit ? 1.25 : 1.6)) + Math.sin(camPitch) * camDist + 0.6;
+  if (insideNave(pos.x, pos.z)) {
+    cx = clamp(cx, -18.0, 18.0); cz = clamp(cz, -83.4, -10.45); cy = clamp(cy, 0.9, 28.6);
+  } else if (insideTower(pos.x, pos.z)) {
+    cx = clamp(cx, -5.55, 5.55); cz = clamp(cz, -10.6, 1.2); cy = clamp(cy, 0.9, 36.0);
+  } else {
+    cx = clamp(cx, -43.5, 43.5); cz = clamp(cz, 1.9, 65.4); cy = clamp(cy, 0.85, 60);
+  }
+  smoothTarget.set(pos.x, playerY + (currentSit ? 1.25 : 1.6), pos.z);
+  camPos.set(cx, cy, cz);
+  camera.position.copy(camPos);
+  camera.lookAt(smoothTarget.x, smoothTarget.y + (insideNave(pos.x, pos.z) ? 1.0 : 0.45), smoothTarget.z);
+}
+
 boot();
 
 /* ─────────── 검증 · 테스트 훅 ─────────── */
@@ -1262,12 +1280,14 @@ window.__church = {
     smoothTarget.set(x, playerY + 1.6, z);
     avatar.root.position.set(x, playerY, z);
     promptScanT = 0;
+    teleportSnap();
   },
   setCam(yaw, pitch, dist) {
     if (yaw !== undefined) camYaw = yaw;
     if (pitch !== undefined) camPitch = pitch;
     if (dist !== undefined) camDist = dist;
     camUserDraggedAt = performance.now();
+    teleportSnap();
   },
   setTime(p) { setTimeMode(p); },
   pause(flag) { paused = !!flag; },
