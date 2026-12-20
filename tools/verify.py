@@ -50,6 +50,8 @@ class H:
         try: return self.state()['prompt']
         except Exception: return None
     def shot(self, name, wait=0.5):
+        if os.environ.get('NOSHOT') == '1':
+            time.sleep(min(wait, 0.25)); return
         time.sleep(wait)
         if not self.js('!!(window.__church && window.__church.ready)'):
             self.page.wait_for_function('window.__church && window.__church.ready === true', timeout=60000)

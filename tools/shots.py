@@ -27,6 +27,9 @@ class H:
     def tele(self, x, z, yaw=0, cam=(0, 0.2, 9)):
         self.js(f"window.__church.teleport({x}, {z}, {yaw}); window.__church.setCam({cam[0]}, {cam[1]}, {cam[2]})")
         time.sleep(0.7)
+    def tele2(self, x, z, rotY, camYaw, pitch=0.15, dist=6.0):
+        self.js(f"window.__church.teleport({x}, {z}, {rotY}); window.__church.setCam({camYaw}, {pitch}, {dist})")
+        time.sleep(0.6)
     def click(self, sel):
         try:
             self.page.click(sel, timeout=6000)
@@ -58,7 +61,7 @@ SHOTS = [
  ('15_pipe_organ', 'desk', "h.time('day'); h.tele(3.5, -71.5, -0.35, (-0.3, 0.1, 8))"),
  ('16_grand_piano', 'desk', "h.time('day'); h.tele(-4.5, -68, 0.6, (0.6, 0.2, 8))"),
  ('17_choir_stalls', 'desk', "h.time('day'); h.tele(6.2, -72.8, -0.5, (-0.5, 0.16, 8))"),
- ('18_candle_stand', 'desk', "h.time('day'); h.tele(-12.2, -57.2, -1.2, (-1.2, 0.18, 8)); h.wait(1.0)"),
+ ('18_candle_stand', 'desk', "h.time('day'); h.tele2(-12.6, -56.6, -1.87, 0.85, 0.12, 6.0); h.wait(1.0)"),
  ('19_offering_box', 'desk', "h.time('day'); h.tele(7.8, -14.5, -1.35, (-1.35, 0.2, 8)); h.wait(1.0)"),
  ('20_welcome_desk', 'desk', "h.time('day'); h.tele(-8, -11.2, -0.7, (-0.7, 0.2, 8))"),
  ('21_verse_pavilion', 'desk', "h.time('day'); h.tele(19.2, 33.6, -0.95, (-0.75, 0.2, 9)); h.wait(1.0)"),
@@ -73,7 +76,7 @@ SHOTS = [
  ('30_candle_modal_filled', 'desk', "h.time('day'); h.tele(0, -33, 0, (0, 0.22, 8)); h.click('#btnCandle'); h.wait(0.4); h.fill('#candleName', '이원철'); h.fill('#candleWish', '우리 가족 모두 건강하고 평안하게 해주세요'); h.wait(0.3)"),
  ('31_candle_pay_modal', 'desk', "h.time('day'); h.tele(0, -33, 0, (0, 0.22, 8)); h.click('#btnCandle'); h.wait(0.4); h.fill('#candleName', '이원철'); h.fill('#candleWish', '우리 가족 모두 건강하고 평안하게 해주세요'); h.click('#btnPayCandle'); h.wait(0.45)"),
  ('32_candle_lit_toast', 'desk', "h.time('day'); h.tele(-12.2, -57.2, -1.2, (-1.2, 0.14, 7.0)); h.wait(0.5); h.click('#btnCandle'); h.wait(0.4); h.fill('#candleName', '이원철'); h.fill('#candleWish', '우리 가족 모두 건강하고 평안하게 해주세요'); h.click('#btnPayCandle'); h.wait(0.4); h.js(\"document.getElementById('btnPayConfirm').click()\"); h.wait(0.75)"),
- ('33_candle_stand_lit', 'desk', "h.time('day'); h.tele(-12.0, -57.0, -1.2, (-1.2, 0.14, 6.2)); h.wait(0.5); h.click('#btnCandle'); h.wait(0.4); h.fill('#candleName', '이원철'); h.fill('#candleWish', '우리 가족 모두 건강하고 평안하게 해주세요'); h.click('#btnPayCandle'); h.wait(0.4); h.js(\"document.getElementById('btnPayConfirm').click()\"); h.wait(2.2); h.tele(-12.0, -57.0, -1.2, (-1.2, 0.14, 6.2))"),
+ ('33_candle_stand_lit', 'desk', "h.time('day'); h.tele2(-12.6, -56.6, -1.87, 0.85, 0.12, 5.4); h.wait(0.5); h.click('#btnCandle'); h.wait(0.4); h.fill('#candleName', '이원철'); h.fill('#candleWish', '우리 가족 모두 건강하고 평안하게 해주세요'); h.click('#btnPayCandle'); h.wait(0.4); h.js(\"document.getElementById('btnPayConfirm').click()\"); h.wait(2.2); h.tele2(-12.2, -57.5, -1.57, 1.57, 0.08, 4.6)"),
  ('34_offering_modal', 'desk', "h.time('day'); h.tele(7.8, -14.5, -1.35, (-1.35, 0.2, 8)); h.click('#btnOffering'); h.wait(0.5)"),
  ('35_offering_filled', 'desk', "h.time('day'); h.tele(7.8, -14.5, -1.35, (-1.35, 0.2, 8)); h.click('#btnOffering'); h.wait(0.4); h.click('.type-btn[data-type=\"mission\"]'); h.click('.amount-btn[data-amount=\"10000\"]'); h.fill('#offeringName', '이원철'); h.fill('#offeringWish', '가족 모두 건강하게 해주셔서 감사합니다'); h.wait(0.3)"),
  ('36_offering_pay_modal', 'desk', "h.time('day'); h.tele(7.8, -14.5, -1.35, (-1.35, 0.2, 8)); h.click('#btnOffering'); h.wait(0.4); h.click('.type-btn[data-type=\"mission\"]'); h.click('.amount-btn[data-amount=\"10000\"]'); h.fill('#offeringName', '이원철'); h.fill('#offeringWish', '가족 모두 건강하게 해주셔서 감사합니다'); h.click('#btnPayOffering'); h.wait(0.45)"),
